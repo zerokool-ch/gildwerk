@@ -12,6 +12,10 @@ du als Admin unten in der Seitenleiste mit einem Klick auf **Updates**. Wie du a
 > [!HINWEIS]
 > Was sich in **deinem Spiel** geändert hat, steht im Portal unter [Changelog](changelog-uebergaben).
 
+## 1.2.3 – 20. Dezember 2026 {#v1-2-3}
+
+- **Verbessert:** Konten, Einladungen, Passwörter und Schlüssel verwaltest du jetzt nur noch im Browser. Wir empfehlen das Update allen.
+
 ## 1.2.2 – 19. Dezember 2026 {#v1-2-2}
 
 - **Neu:** Diese Seite. Der Link **Was ist neu?** im Update-Hinweis des Portals führt jetzt hierher.

@@ -15,7 +15,7 @@ Gildwerk ist für kleine Teams gemacht, nimmt Sicherheit aber ernst. Hier steht,
 | **Mitarbeiter** | Nur die Seiten, die seine [Teamrollen](teamrollen) freigeben (aus / lesen / bearbeiten); «Alle Seiten» ohne A.I Testspieler, A.I Memory, Gesamtbild, Aufgaben, Projekte |
 | **Agenten-Schlüssel** | Höchstens die Rechte seines Besitzers, **nie Admin-Rechte**; keine Konten, Schlüssel, Agenten, Projekte oder Einstellungen verwalten; Anzeigename nicht änderbar |
 | **Spiel-Schlüssel** | Nur Meldungen schicken (Bugs, Ideen, Abstürze, Spielzeit) |
-| **KI-Zugang** | Genau die Rechte des Kontos, zu dem er gehört (z. B. «chatgpt» als Mitarbeiter); erzeugen, ansehen und widerrufen nur Admins unter Agenten › Anbindung |
+| **KI-Zugang** | Die Rechte des Kontos, zu dem er gehört (z. B. «chatgpt» als Mitarbeiter), ohne Konten, Einladungen, Passwörter und Schlüssel: Diese verwaltest du nur im Browser; erzeugen, ansehen und widerrufen nur Admins unter Agenten › Anbindung |
 
 Rechte prüft der **Server** bei jedem Aufruf – nicht nur die Oberfläche. Was jemand nicht sehen darf, bekommt er auch über die Schnittstelle nicht.
 

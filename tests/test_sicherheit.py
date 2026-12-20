@@ -414,5 +414,22 @@ class Sicherheit(unittest.TestCase):
         self.assertTrue(r["ice"])
 
 
+    def test_schluessel_verwaltet_keine_konten(self):
+        s, b, _ = self.admin.req("POST", "agents", {"name": "Wache", "role": "dev"})
+        agent = self.admin.req("POST", "agents/%d/key" % b["id"], {})[1]["key"]
+        allgemein = self.admin.req("POST", "apikeys", {"name": "t", "user_id": self.admin_uid})[1]["key"]
+        self.assertEqual(self.admin.req("POST", "projects", {"name": "Drittes", "slug": "drittes"})[0], 200)
+        vorher = len(self.admin.req("GET", "users")[1]["users"])
+        for key in (allgemein, agent):
+            for kopf in ({}, {"X-K9-Project": "drittes"}):
+                for m, p, d in (("POST", "users", {"username": "neuling", "password": PW, "admin": True}), ("PATCH", "users/%d" % self.admin_uid, {"admin": True}),
+                                ("POST", "users/%d/password" % self.admin_uid, {"password": PW}), ("POST", "users/%d/reset" % self.admin_uid, {}), ("DELETE", "users/%d" % self.admin_uid, None),
+                                ("POST", "invites", {"admin": True}), ("DELETE", "invites/1", None), ("POST", "apikeys", {"name": "x", "user_id": self.admin_uid}), ("DELETE", "apikeys/1", None),
+                                ("POST", "integration/key", {"scope": "agent"}), ("POST", "agents/%d/key" % b["id"], {}), ("POST", "password", {"old": PW, "new": PW})):
+                    self.assertEqual(Client(self.base).req(m, p, d, headers=dict({"X-Api-Key": key}, **kopf))[0], 403, (m, p))
+        self.assertEqual(len(self.admin.req("GET", "users")[1]["users"]), vorher)
+        self.assertEqual(Client(self.base).req("GET", "jobs", headers={"X-Api-Key": allgemein})[0], 200)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

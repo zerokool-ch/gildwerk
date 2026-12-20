@@ -15,7 +15,7 @@ Gildwerk is made for small teams, but takes security seriously. Here you can rea
 | **Member** | Only the pages that their [team roles](teamrollen) open up (off / read / edit); "All pages" without A.I test player, A.I Memory, Overall picture, Tasks, Projects |
 | **Agent key** | At most the rights of its owner, **never admin rights**; cannot manage accounts, keys, agents, projects or settings; cannot change the display name |
 | **Game key** | Can only send reports (bugs, ideas, crashes, play time) |
-| **AI access key** | Exactly the rights of the account it belongs to (e.g. "chatgpt" as member); only admins create, view and revoke it under Agents › Connection |
+| **AI access key** | The rights of the account it belongs to (e.g. "chatgpt" as member), except accounts, invitations, passwords and keys: you manage those only in the browser; only admins create, view and revoke it under Agents › Connection |
 
 The **server** checks permissions on every request – not just the interface. Whatever someone may not see, they won't get through the API either.
 

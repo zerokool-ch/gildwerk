@@ -4063,4 +4063,5 @@ window.K9_EN = {
   "Eine Direktnachricht lässt sich nicht löschen, nur die eigenen Nachrichten darin.": "A direct message conversation cannot be deleted, only your own messages in it.",
   "STUN-Adresse: bitte wie stun:stun.beispiel.ch:3478 angeben.": "STUN address: please enter it like stun:stun.example.com:3478.",
   "TURN-Adresse: bitte wie turn:turn.beispiel.ch:3478 angeben.": "TURN address: please enter it like turn:turn.example.com:3478.",
+  "Konten, Einladungen, Passwörter und Schlüssel verwaltest du nur im Browser.": "You manage accounts, invitations, passwords and keys only in the browser.",
 };

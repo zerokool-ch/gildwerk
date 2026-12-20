@@ -12,6 +12,10 @@ click **Updates** at the bottom of the sidebar (admins only). How to update is d
 > [!NOTE]
 > What has changed in **your game** is listed in the portal under [Changelog](changelog-uebergaben).
 
+## 1.2.3 – 20 December 2026 {#v1-2-3}
+
+- **Improved:** You now manage accounts, invitations, passwords and keys only in the browser. We recommend this update to everyone.
+
 ## 1.2.2 – 19 December 2026 {#v1-2-2}
 
 - **New:** This page. The link **What's new?** in the portal's update notice now leads here.

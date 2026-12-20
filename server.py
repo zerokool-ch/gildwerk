@@ -1175,6 +1175,14 @@ def pf_is_key(u):
     return bool(u) and ("key_scope" in u or "key_agent" in u)
 
 
+def nur_im_browser(user, m, parts):
+    """Konten, Einladungen, Passwoerter und Schluessel verwaltet nur ein angemeldeter Mensch, nie ein Schluessel (auch nicht der eines Admins)."""
+    if m in ("GET", "HEAD") or not pf_is_key(user) or user.get("key_scope") == "game":
+        return
+    if parts[:1] in (["users"], ["invites"], ["apikeys"], ["password"]) or parts[:2] == ["integration", "key"] or (parts[:1] == ["agents"] and parts[2:] == ["key"]):
+        raise ApiError(403, "Konten, Einladungen, Passwörter und Schlüssel verwaltest du nur im Browser.")
+
+
 def pf_vis(u):
     return {f for f in (u.get("profile_vis") if u.get("profile_vis") is not None else PF_VIS_DEFAULT).split(",") if f in PF_CONTACT}
 
@@ -2151,6 +2159,7 @@ def dispatch(h, con, m, parts, q, body):
         admin = False
     uid = user["id"]
     ag_me = team_key_agent(con, user, m, parts)  # <gw-teamagenten:key>
+    nur_im_browser(user, m, parts)  # Konten und Schluessel nie mit einem Schluessel
     if user.get("key_agent"):  # <gw-sicherheit2:agentkey> Agenten-Schluessel: Seitenrechte des Besitzers, nie Admin-Rechte
         admin = False
 
