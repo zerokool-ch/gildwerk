@@ -1020,8 +1020,11 @@ table.dt td.c-assignee { overflow: hidden; } table.dt td.c-assignee * { white-sp
 .sf-run.on { background: color-mix(in srgb, var(--accent) 8%, transparent); }
 .sf-run:disabled { opacity: .55; cursor: default; }
 .sf-run-k { font-size: 11.5px; color: var(--mid); } .sf-run-v { font: 24px/1.1 var(--head); } .sf-run-v small { font-size: 12px; color: var(--mid); } .sf-run-d { font-size: 11px; color: var(--low); }
-.sf-main { flex: 1; min-width: 260px; }
-.sf-scroll { overflow-x: auto; padding: 4px 2px 6px; }
+/* Reicht der Platz neben den Zahlen nicht für ein ganzes Jahr, rutscht das Feld darunter und bekommt die volle Breite */
+.sf-main { flex: 1 1 620px; min-width: min(620px, 100%); }
+.sf-scroll { overflow-x: auto; overflow-y: hidden; scrollbar-width: thin; padding: 4px 2px 6px; }
+/* Passt das ganze Jahr hinein, wird nie gescrollt: sonst lösen die kurz vergrösserten Felder (Welle, Serie) Scrollbalken aus */
+.sf-passt .sf-scroll { overflow: visible; }
 .sf-frame { display: inline-block; min-width: min-content; }
 .sf-months { display: grid; grid-template-columns: repeat(var(--cols), var(--sf)); gap: var(--sfg); margin-left: 26px; min-height: 16px; margin-bottom: 2px; font-size: clamp(10.5px, calc(var(--sf) * .6), 13px); color: var(--low); }
 .sf-months span { white-space: nowrap; }
@@ -3402,6 +3405,10 @@ html .main .gw-tabs.st2-tabs { flex-wrap: wrap; overflow: visible; row-gap: 2px;
 html .sb-num { white-space: normal; overflow-wrap: anywhere; min-width: 0; }
 html .sb-num .sb-live { white-space: nowrap; }
 html .sb-num.st2-multi .sb-live { white-space: normal; }
+/* Geld-Kacheln: Schrift richtet sich nach der Breite der Kachel */
+.sb-stat:has(> .sb-geld) { container-type: inline-size; }
+html .sb-num.sb-geld { font-size: clamp(22px, 16cqi, 40px); }
+.sb-detail.sb-wrap { white-space: normal; }
 html .sb-stat { min-width: 0; }
 /* Checkboxen überall: etwas grösser, in der Akzentfarbe, mit leichtem Leuchten */
 html input[type=checkbox], html[data-theme] input[type=checkbox] {

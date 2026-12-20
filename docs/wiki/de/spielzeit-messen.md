@@ -10,7 +10,7 @@ Dafür bauen die Entwickler einen kleinen **Baustein** ins Spiel ein. Die Zahlen
 im [Cockpit](cockpit) und auf der [Übersicht](uebersicht).
 
 Meldet das Spiel noch keine Sitzungen, aber schon beendete **Partien**, zeigt Statistik › Spiel die Spielzeit aus diesen Partien
-(je Build, je Spieler und je Tag). Plattformen und Abstürze kommen erst mit dem Baustein dazu.
+(je Build, je Spieler und je Tag). Auch später zählt die Zeit vor der ersten gemessenen Sitzung weiter mit. Plattformen und Abstürze kommen erst mit dem Baustein dazu.
 
 ## Einrichten
 

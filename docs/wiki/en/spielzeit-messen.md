@@ -10,7 +10,7 @@ For this the developers build a small **module** into the game. The numbers appe
 on the [Cockpit](cockpit) and on the [Overview](uebersicht).
 
 If the game does not report sessions yet but already reports finished **matches**, Statistics › Game shows the playtime from those matches
-(per build, per player and per day). Platforms and crashes are added once the module is set up.
+(per build, per player and per day). Later, too, the time before the first measured session keeps counting. Platforms and crashes are added once the module is set up.
 
 ## Setting up
 

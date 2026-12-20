@@ -34,11 +34,32 @@ Die **Statistik** zeigt, wie viel Aufwand ein Projekt gekostet hat: Zeit von Men
 
 - **Zahlenbänder** für Aufwand, Test-Builds und KI-Kosten, dazu ein Jahresfeld (jeder Tag ein Kästchen).
 - **Ausgaben** und **KI-Verbrauch** mit den Reitern «Verbrauch» und «Abos»; Kontingente zeigen gross den Rest.
-- **KI-Verbrauch je Entwickler und Agent (30 Tage)** – Admins sehen alle Zeilen, alle anderen nur ihre eigenen und die ihrer Agenten.
+- **KI-Verbrauch je Entwickler und Agent** im gewählten Zeitraum – Admins sehen alle Zeilen, alle anderen nur ihre eigenen und die ihrer Agenten.
 - **An KI delegiert**: je Person, wie lange KIs für sie gearbeitet haben, und darunter, wie lange sie dafür selbst geschrieben
   hat («selbst gepromptet»). Das **×** sagt, wie viel mehr Arbeit die KI gemacht hat. Die Zahlen kommen vom Werkzeug
   [KI-Verbrauch](werkzeug-ki-verbrauch) oder aus Protokollen der Agenten; dieselben Ströme zeigt der [Braingraph](braingraph).
-- **Nachweis**: alle Einträge mit Filter, Seitenwechsel und **CSV-Export**.
+- **Nachweis**: alle Einträge mit Filter, Seitenwechsel und **CSV-Export**. Gezeigt werden die neusten; die CSV-Datei enthält alle.
+
+## Überall dieselben Zahlen
+
+Übersicht, Reiter, [Cockpit](cockpit) und CSV-Dateien rechnen gleich. Für denselben Zeitraum steht überall derselbe Wert:
+
+- **Zeit**: Läuft bei einer Person am selben Tag mehreres gleichzeitig, zählt es einmal. Die Teamzeit im Reiter «Team & Rollen» ist die Summe
+  aus «Entwickler» und «Mitarbeiter» auf der Übersicht.
+- **Ausgaben**: alle fälligen Beträge, mit Wiederholungen (z. B. Abos) und gemeldeten API-Kosten.
+- **Spielzeit**: für das ganze Projekt. Namen und einzelne Sitzungen anderer Personen siehst du nur, wenn du alle Personen
+  sehen darfst.
+
+Ein Klick auf eine **Kennzahl** im Cockpit öffnet die Statistik mit genau deren Zeitraum, bei «Deine Zeit heute» mit deiner
+eigenen Zeit von heute.
+
+## Automatisch aktuell
+
+Die Zahlen aktualisieren sich **jede Minute von selbst**, solange die Seite offen und sichtbar ist. Neben dem Zeitraum steht,
+von wann sie sind, zum Beispiel «Stand 14:05». Ein Klick darauf lädt sofort neu.
+
+Was du bei der Stoppuhr schon eingetippt hast, bleibt stehen. Hast du gerade ein Formular offen, ein Feld angewählt oder Text markiert, ändert sich nichts unter deinen Händen. Dann erscheint
+der Knopf **Neue Zahlen – aktualisieren**.
 
 Läufe eines Testrechners stehen auf der eigenen Seite [Testrechner](testrechner). Bei den Ausgaben der
 Kategorie «ki» steht vor jedem Anbieter sein Symbol (z. B. Claude, ChatGPT). Zeit fürs Melden von Bugs und Ideen erscheint unter der

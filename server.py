@@ -2270,7 +2270,7 @@ def dispatch(h, con, m, parts, q, body):
             need_page("builds", "bugs")
         elif head == "matches":
             need_page("cockpit")
-        elif head == "stats" and ((m == "GET" and ref not in ("live", "kpi", "setup")) or ref == "import"):  # <gw-statistik> <gw-statistik2:gate>
+        elif head == "stats" and ((m == "GET" and ref not in ("live", "kpi", "setup", "stamp")) or ref == "import"):  # <gw-statistik> <gw-statistik2:gate>
             # Lesen braucht die Seite. Eigene Zeit erfassen (Stoppuhr, Herzschlag, Eintrag von Hand) darf jedes Konto.
             need_page("statistik")
         elif head == "polls":
@@ -2372,19 +2372,22 @@ def dispatch(h, con, m, parts, q, body):
                          "rechner": [x for x, on in (("A.I Testspieler spielt", kt), ("Testrechner misst", tr)) if on],
                          "builtin": [{k: b[k] for k in ("key", "name", "online", "last_seen")} for b in built]}
         # <gw-statistik2:routes> ---------- Statistik 2: Team und Rollen, KI, Spiel, Ausgaben, Kurzansicht, Einrichtung
+        case ("GET", "stats", "stamp"):
+            # Leichter Abruf fuer offene Seiten: gibt es neue Zahlen? (nur ein Pruefwert, keine Daten)
+            return 200, {"stamp": st2_stamp(con)}
         case ("GET", "stats", "team"):
-            return 200, st2_team(con, user, admin, q)
+            return 200, dict({"stamp": st2_stamp(con)}, **st2_team(con, user, admin, q))
         case ("GET", "stats", "ki"):
-            return 200, st2_ki(con, user, admin, q)
+            return 200, dict({"stamp": st2_stamp(con)}, **st2_ki(con, user, admin, q))
         case ("GET", "stats", "game"):
-            return 200, st2_game(con, user, admin, q)
+            return 200, dict({"stamp": st2_stamp(con)}, **st2_game(con, user, admin, q))
         case ("GET", "stats", "finance"):
-            return 200, st2_finance(con, user, admin, q)
+            return 200, dict({"stamp": st2_stamp(con)}, **st2_finance(con, user, admin, q))
         case ("GET", "stats", "export"):
             return 200, st2_export(con, user, admin, q)
         case ("GET", "stats", "kpi"):
             # Ohne Seite Statistik: nur die eigene Zeit (wie «Deine Zeit heute»); alles andere je nach Seitenrechten.
-            return 200, st2_kpi(con, user, admin, lambda p: page_has(user, p))
+            return 200, dict({"stamp": st2_stamp(con)}, **st2_kpi(con, user, admin, lambda p: page_has(user, p)))
         case ("GET", "stats", "setup"):
             return 200, st2_setup(con, user, admin)
         case ("POST", "stats", "ki"):
@@ -2469,7 +2472,7 @@ def dispatch(h, con, m, parts, q, body):
             me = people.get(uid) or {"id": uid, "name": user.get("display_name"), "portal": 0, "spiel": 0, "portal_last": None, "spiel_last": None}
             return 200, {"now": stamp, "me": me, "project": P.slug, "users": sorted(people.values(), key=lambda x: (x["name"] or "").lower()) if admin else []}
         case ("GET", "stats"):
-            return 200, st2_stats_post(con, user, admin, stats_data(con, user, admin, q))  # <gw-statistik2:post>
+            return 200, dict({"stamp": st2_stamp(con)}, **st2_stats_post(con, user, admin, stats_data(con, user, admin, {"from": q.get("from"), "to": q.get("to")})))  # <gw-statistik2:post>
         case ("PATCH", "stats", "settings"):
             # Welche Konten als KI-Agent zaehlen (Komma-Liste, «-» = keines) und die Waehrung fuer Ausgaben ohne Angabe.
             need_admin()
@@ -2517,6 +2520,7 @@ def dispatch(h, con, m, parts, q, body):
             return 200, {"created": made, "changed": changed}
         case ("POST", "stats", "beat"):
             # Das Portal meldet jede Minute, in der jemand darin arbeitet (Maus, Tasten, Scrollen). Luecken bis 100 Sekunden gehoeren zum selben Block.
+            # Einen von Hand geaenderten Block laesst das Portal stehen und beginnt einen neuen.
             # Gezaehlt wird im gerade gewaehlten Projekt.
             if (user.get("username") or "").lower() in stats_agents(con):
                 return 200, {"ok": True}
@@ -2526,11 +2530,13 @@ def dispatch(h, con, m, parts, q, body):
             end = now()
             why = "automatisch gemessen · letzte Eingabe: %s" % (S(data, "ev", 20) or "?")
             last = one(con, "SELECT * FROM ledger WHERE source='portal' AND user_id=? AND deleted_at IS NULL ORDER BY id DESC LIMIT 1", (uid,))
-            if last and last["ended_at"] and last["day"] == end[:10] and (parse_ts(end) - parse_ts(last["ended_at"])).total_seconds() <= 100:
+            if last and not last["updated_at"] and last["ended_at"] and last["day"] == end[:10] and (parse_ts(end) - parse_ts(last["ended_at"])).total_seconds() <= 100:
                 mins = round((parse_ts(end) - parse_ts(last["started_at"])).total_seconds() / 60, 2)
                 con.execute("UPDATE ledger SET ended_at=?, minutes=?, note=? WHERE id=?", (end, mins, why, last["id"]))
             else:
                 start = (parse_ts(end) - timedelta(seconds=secs)).strftime("%Y-%m-%dT%H:%M:%SZ")
+                if last and last["updated_at"] and last["ended_at"]:
+                    start = min(end, max(start, last["ended_at"]))  # der neue Block beginnt, wo der geaenderte endet
                 v = ledger_fields(con, {"kind": "zeit", "category": "portal", "started_at": start, "ended_at": end, "day": start[:10], "ext_key": "%d:%s" % (uid, start),
                                         "note": why}, user, False)
                 v["source"] = "portal"
@@ -2563,10 +2569,13 @@ def dispatch(h, con, m, parts, q, body):
             note = S(data, "note", 1000) or running["note"]
             if fix:
                 note = (note + " " if note else "") + "(Stoppuhr %.0f Min., Korrektur %+.0f Min.)" % (minutes, fix)
-            v = ledger_fields(con, {"kind": "zeit", "category": running["category"], "started_at": running["started_at"], "ended_at": end if not fix else "",
-                                    "day": running["started_at"][:10], "minutes": max(0.0, min(24 * 60, minutes + fix)), "note": note}, user, False)
-            if fix:
-                v["started_at"] = ""
+            total, begin = max(0.0, min(24 * 60, minutes + fix)), running["started_at"]
+            if fix > 0:  # zu spaet gestartet: frueher beginnen
+                begin = (parse_ts(end) - timedelta(minutes=total)).strftime("%Y-%m-%dT%H:%M:%SZ")
+            elif fix < 0:  # Pause: um so viel kuerzer
+                end = (parse_ts(begin) + timedelta(minutes=total)).strftime("%Y-%m-%dT%H:%M:%SZ")
+            v = ledger_fields(con, {"kind": "zeit", "category": running["category"], "started_at": begin, "ended_at": end,
+                                    "day": begin[:10], "minutes": total, "note": note}, user, False)
             v["source"] = "stoppuhr"
             return 200, {"id": ledger_insert(con, v, uid), "minutes": v["minutes"]}
         # </gw-statistik>
@@ -2862,7 +2871,10 @@ def dispatch(h, con, m, parts, q, body):
         case ("GET", "team", "usage"):
             need_page("auftraege", "statistik")
             days = max(1, min(as_int(q.get("days") or 30), 3650))
-            return 200, {"days": days, "me": uid, "rows": sec2_usage(con, team_usage(con, team_ts(days * 86400)[:10]), uid, admin)}  # <gw-sicherheit2:usage>
+            # from/to wie in der Statistik, sonst days: heute und die Tage davor. Alle Zeilen sieht, wer in der Statistik alle Personen sieht.
+            lo, hi = st2_range(q) if q.get("from") or q.get("to") else (st2_day_shift(now()[:10], 1 - days), now()[:10])
+            items = sec2_usage(con, team_usage(con, lo, hi), uid, st2_full(user, admin))  # <gw-sicherheit2:usage>
+            return 200, {"days": days, "from": lo, "to": hi, "me": uid, "rows": items if st2_fin(user, admin) else st2_hide_money(items)}
         case ("PATCH", "team", "settings"):
             need_admin()
             if "timeout_min" in data:
@@ -6705,7 +6717,7 @@ def team_usage_entry(con, user, ag, data):
     """Ein Agent meldet Verbrauch (Tokens, Anfragen, % Kontingent) und/oder Arbeitszeit – immer auf das Konto seines Besitzers."""
     made = []
     day = str(data.get("day") or now()[:10])[:10]
-    if not re.fullmatch(r"\d{4}-\d{2}-\d{2}", day):
+    if not st2_day_ok(day):
         raise ApiError(400, "Datum im Format JJJJ-MM-TT erwartet.")
     ext = S(data, "ext_key", 120)
     base = {"actor": "agent", "who": ag["label"], "user_id": user["id"], "category": S(data, "category", 40) or "ki", "day": day, "started_at": "",
@@ -6732,17 +6744,21 @@ def team_usage_entry(con, user, ag, data):
 
 
 def team_usage(con, lo="0000-00-00", hi="9999-99-99"):
-    """KI-Verbrauch und Arbeitszeit je Entwickler und Agent (Akteur agent)."""
+    """KI-Verbrauch und Arbeitszeit je Entwickler und Agent; KI-Werkzeuge der Personen ohne Agent mit dem Namen des Werkzeugs."""
     out = {}
-    for e in rows(con, "SELECT l.user_id, l.agent_id, l.who, l.kind, l.minutes, l.amount, l.unit, a.name AS agent, u.display_name AS owner "
-                       "FROM ledger l LEFT JOIN agents a ON a.id=l.agent_id LEFT JOIN users u ON u.id=l.user_id "
-                       "WHERE l.deleted_at IS NULL AND l.actor IN ('agent','claude') AND l.kind IN ('zeit','verbrauch') AND l.day>=? AND l.day<=?", (lo, hi)):
-        name = e["agent"] or e["who"] or "–"
+    ent = rows(con, "SELECT l.id, l.user_id, l.agent_id, l.actor, l.who, l.kind, l.day, l.started_at, l.ended_at, l.minutes, l.amount, l.unit, a.name AS agent, u.display_name AS owner "
+                    "FROM ledger l LEFT JOIN agents a ON a.id=l.agent_id LEFT JOIN users u ON u.id=COALESCE(l.user_id, a.owner_id) "
+                    "WHERE l.deleted_at IS NULL AND l.actor IN ('agent','claude','ki') AND l.kind IN ('zeit','verbrauch') AND l.day>=? AND l.day<=?", (lo, hi))
+    st2_net(con, ent)
+    for e in ent:
+        if e["kind"] == "verbrauch" and st2_unit_kind(e["unit"]) == "quota":
+            continue  # ein Stand, nichts zum Zusammenzaehlen
+        name = e["agent"] or (e["who"] or "").split(" · ")[0].strip() or "–"
         r = out.setdefault((e["user_id"], e["agent_id"], name), {"user_id": e["user_id"], "developer": e["owner"] or "–", "agent_id": e["agent_id"],
                                                                  "agent": name, "minutes": 0, "entries": 0, "usage": {}})
         r["entries"] += 1
         if e["kind"] == "zeit":
-            r["minutes"] = round(r["minutes"] + (e["minutes"] or 0), 2)
+            r["minutes"] = round(r["minutes"] + e["net"], 2)
         else:
             r["usage"][e["unit"] or "?"] = round(r["usage"].get(e["unit"] or "?", 0) + (e["amount"] or 0), 2)
     return sorted(out.values(), key=lambda x: ((x["developer"] or "").lower(), x["agent"].lower()))
@@ -6956,7 +6972,7 @@ def ledger_fields(con, data, user, admin, old=None):
     for key in ("day", "started_at", "ended_at"):
         if key in data:
             raw = str(data[key] or "")[:20]
-            if raw and not re.match(r"^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2})?Z?)?$", raw):
+            if raw and not (re.match(r"^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}(:\d{2})?Z?)?$", raw) and st2_day_ok(raw[:10])):
                 raise ApiError(400, "Datum im Format JJJJ-MM-TT erwartet.")
             v[key] = raw[:10] if key == "day" else raw
     if data.get("source") in LEDGER_SOURCES and (admin or data["source"] in ("manuell", "meldung")):
@@ -6971,16 +6987,23 @@ def ledger_fields(con, data, user, admin, old=None):
             v["actor"] = ledger_actor(con, user) if kind == "zeit" else "ki"
     if not admin or (not old and v["user_id"] is None and v["actor"] in ("entwickler", "mitarbeiter", "agent") and "user_id" not in data):
         v["user_id"] = user["id"] if (not admin or v["actor"] == ledger_actor(con, user)) else v["user_id"]
+    # Ein Admin traegt fuer jemand anderen ein (nur Name): Konto mit genau diesem Namen, sonst ohne Konto – nie beim Admin selbst.
+    if admin and kind == "zeit" and "user_id" not in data and v["who"] and v["actor"] in ("entwickler", "mitarbeiter") and v["who"] != (old or {}).get("who"):
+        v["user_id"] = st2_by_name(st2_names(con), v["who"])
     if v["user_id"] and not v["who"]:
         owner = one(con, "SELECT display_name FROM users WHERE id=?", (v["user_id"],))
         v["who"] = owner["display_name"] if owner else ""
     if not v["day"]:
         v["day"] = (v["started_at"] or now())[:10]
     if kind == "zeit":
-        if v["started_at"] and v["ended_at"] and "minutes" not in data:
+        # Bei einem bestehenden Eintrag nur, wenn Beginn oder Ende geaendert wurde: gespielte Zeit ist z. B. kuerzer als die offene.
+        if v["started_at"] and v["ended_at"] and "minutes" not in data and (not old or "started_at" in data or "ended_at" in data):
             v["minutes"] = round(max(0.0, (parse_ts(v["ended_at"]) - parse_ts(v["started_at"])).total_seconds()) / 60, 2)
         if v["minutes"] < 0 or v["minutes"] > 24 * 60:
             raise ApiError(400, "Zeit je Eintrag: 0 bis 24 Stunden.")
+        if old and "minutes" in data and v["minutes"] != old["minutes"] and v["started_at"] and "ended_at" not in data:
+            # Dauer von Hand geaendert: das Ende ruecken, damit Beginn, Ende und Dauer zusammenpassen.
+            v["ended_at"] = (parse_ts(v["started_at"]) + timedelta(minutes=v["minutes"])).strftime("%Y-%m-%dT%H:%M:%SZ")
     if kind == "ausgabe" and not v["unit"]:
         v["unit"] = get_setting(con, "stats_currency", "CHF")
     if kind != "zeit" and not v["who"]:
@@ -7031,12 +7054,63 @@ def union_minutes(spans):
     return total / 60
 
 
+def st2_names(con):
+    """Anzeige- und Benutzername -> Konto; mehrdeutige Namen -> None (niemandem zurechnen)."""
+    out = {}
+    for u in rows(con, "SELECT id, username, display_name FROM users"):
+        for n in {(u["username"] or "").strip().lower(), (u["display_name"] or "").strip().lower()} - {""}:
+            out[n] = None if n in out and out[n] != u["id"] else u["id"]
+    return out
+
+
+def st2_by_name(names, who):
+    return names.get((who or "").strip().lower())
+
+
+def st2_net(con, ent, names=False):
+    """EINE Zeitrechnung fuer alle Ansichten (Uebersicht, Team, KI, Agenten, Kennzahlen): gibt jedem Zeit-Eintrag
+    - actor: ohne alte Namen («claude» = agent),
+    - uid:   den Menschen dahinter (Konto des Eintrags; bei KI sonst der Besitzer des Agenten; mit names auch ueber den Namen),
+    - net:   die Minuten ohne Ueberschneidung. Laeuft bei derselben Person (oder demselben Agenten) mehreres gleichzeitig, zaehlt die
+             Zeit beim frueheren Eintrag und beim spaeteren nur noch der Rest. So ergibt jede Gruppierung dieselbe Summe.
+    Die Dauer ist immer «minutes»; der Beginn sagt, wo sie liegt. Verglichen wird je Tag: So hat ein Tag in jedem Zeitraum denselben Wert."""
+    ent = [e for e in ent if e.get("kind", "zeit") == "zeit"]
+    if all("net" in e for e in ent):
+        return
+    owners = {a["id"]: a["owner_id"] for a in rows(con, "SELECT id, owner_id FROM agents")}
+    known = st2_names(con) if names else {}
+    spans = {}
+    for e in ent:
+        e["actor"] = LEDGER_ACTOR_ALIAS.get(e["actor"], e["actor"])
+        ki = e["actor"] in ("agent", "ki")
+        e["uid"] = e.get("user_id") or (owners.get(e.get("agent_id")) if ki else st2_by_name(known, e.get("who"))) or None
+        minutes = e["net"] = float(e["minutes"] or 0)
+        who = (e.get("who") or "").strip().lower()
+        if ki:
+            key = ("a", e["agent_id"]) if e.get("agent_id") else ("k", e["uid"], who)
+        else:
+            key = ("u", e["uid"]) if e["uid"] else ("n", who)
+        if minutes > 0 and e.get("started_at") and e.get("ended_at"):
+            try:
+                a = parse_ts(e["started_at"])
+                spans.setdefault(key + (e.get("day") or e["started_at"][:10],), []).append((a, a + timedelta(minutes=minutes), e.get("id") or 0, e))
+            except (ApiError, OverflowError):
+                pass
+    for lst in spans.values():
+        end = None
+        for a, b, _, e in sorted(lst, key=lambda x: x[:3]):
+            if end is not None and a < end:
+                e["net"] = max(0.0, (b - end).total_seconds() / 60)
+            end = b if end is None or b > end else end
+
+
 def delegations(con, ent):
     """Wer hat wie viel Arbeit an eine KI gegeben? Aus den Zeit-Eintraegen der Statistik:
     - «prompten» = Zeit, in der ein Mensch einer KI Anweisungen schreibt (gildwerk_ki_usage.py, Dominion-Werkzeug),
     - KI-Zeit (Akteur agent/ki) = Zeit, in der die KI daran arbeitet.
     Die KI-Zeit gehoert dem Menschen, der sie ausgeloest hat: dem Konto des Eintrags, wenn es ein Mensch ist; sonst dem Menschen,
     der am selben Tag aus derselben Quelle und vom selben Absender gepromptet hat; sonst dem Absender, wenn er ein Mensch ist."""
+    st2_net(con, ent)
     bots = stats_agents(con)
     users = {u["id"]: u for u in rows(con, "SELECT id, username, display_name FROM users")}
     human = lambda uid: uid in users and (users[uid]["username"] or "").lower() not in bots
@@ -7046,9 +7120,9 @@ def delegations(con, ent):
         if e["kind"] == "zeit" and e["category"] == "prompten" and human(e["user_id"]):
             k = (e["source"], e["created_by"], e["day"])
             prompts.setdefault(k, {})
-            prompts[k][e["user_id"]] = prompts[k].get(e["user_id"], 0) + e["minutes"]
+            prompts[k][e["user_id"]] = prompts[k].get(e["user_id"], 0) + e["net"]
             p = people.setdefault(e["user_id"], {"user_id": e["user_id"], "name": users[e["user_id"]]["display_name"], "prompt_min": 0, "ki_min": 0, "kis": {}})
-            p["prompt_min"] += e["minutes"]
+            p["prompt_min"] += e["net"]
     for e in ent:
         if e["kind"] != "zeit" or e["category"] == "prompten" or e["actor"] not in ("agent", "ki", "claude"):
             continue
@@ -7069,9 +7143,9 @@ def delegations(con, ent):
             twin = next((i for i, u in users.items() if not human(i) and (u["display_name"] or "").lower() == label.split()[0].lower()), None)
             kid, label = ("u%d" % twin, users[twin]["display_name"]) if twin else ("k:" + label.lower(), label)  # «Claude Code» = Konto «Claude»
         p = people.setdefault(boss, {"user_id": boss, "name": users[boss]["display_name"], "prompt_min": 0, "ki_min": 0, "kis": {}})
-        p["ki_min"] += e["minutes"]
+        p["ki_min"] += e["net"]
         k = p["kis"].setdefault(kid, {"id": kid, "label": label, "minutes": 0})
-        k["minutes"] += e["minutes"]
+        k["minutes"] += e["net"]
     out = []
     for p in people.values():
         if p["ki_min"] < 1 and p["prompt_min"] < 1:
@@ -7085,49 +7159,53 @@ def delegations(con, ent):
 
 def stats_data(con, user, admin, q):
     """Auswertung der Seite «Statistik» fuer einen Zeitraum (from/to als JJJJ-MM-TT, beide einschliesslich), im laufenden Projekt."""
-    lo, hi = (q.get("from") or "0000-00-00")[:10], (q.get("to") or "9999-99-99")[:10]
+    lo, hi = st2_range(q)
+    every = bool(q.get("alle_eintraege"))  # nur intern (CSV), sonst hoechstens 2000 Zeilen fuer die Liste
+    q = {"from": lo, "to": hi}
     ent = rows(con, "SELECT l.*, c.display_name AS created_name, e.display_name AS updated_name FROM ledger l LEFT JOIN users c ON c.id=l.created_by"
                     " LEFT JOIN users e ON e.id=l.updated_by WHERE l.deleted_at IS NULL AND l.day>=? AND l.day<=? ORDER BY l.day DESC, l.id DESC", (lo, hi))
-    if not st2_fin(user, admin):  # <gw-statistik2:visible> Beträge nur mit Recht «Finanzen»; fremde Zeilen nur mit st2_full
-        ent = [e for e in ent if e["kind"] != "ausgabe"]
+    fin, full = st2_fin(user, admin), st2_full(user, admin)
+    if not fin:  # <gw-statistik2:visible> Beträge (auch Rechenwerte) nur mit Recht «Finanzen»; fremde Zeilen nur mit st2_full
+        ent = [e for e in ent if e["kind"] != "ausgabe" and not (e["kind"] == "verbrauch" and st2_unit_kind(e["unit"]) == "money")]
+    st2_net(con, ent, full)
     ent = st2_visible(con, user, admin, ent)
+    people = st2_people(con)[0]
+    time_actor, time_who, time_cat, time_day, usage, spend, spend_who = {}, {}, {}, {}, {}, {}, {}
+    overlap = 0.0
     for e in ent:
         e["actor"] = LEDGER_ACTOR_ALIAS.get(e["actor"], e["actor"])
-    time_actor, time_who, time_cat, time_day, usage, spend = {}, {}, {}, {}, {}, {}
-    spend_who = {}
-    spans, loose = {}, {}
-    for e in ent:
         if e["kind"] == "zeit":
-            person = (e["actor"], e["who"] or "–")
-            if e["started_at"] and e["ended_at"]:
-                try:
-                    spans.setdefault(person, []).append((parse_ts(e["started_at"]), parse_ts(e["ended_at"])))
-                except ApiError:
-                    loose[person] = loose.get(person, 0) + e["minutes"]
-            else:
-                loose[person] = loose.get(person, 0) + e["minutes"]
-            time_cat[e["category"] or ""] = time_cat.get(e["category"] or "", 0) + e["minutes"]
+            human = e["actor"] not in ("agent", "ki") and e["uid"] in people
+            name = people[e["uid"]]["name"] if human else (e["who"] or "–")
+            w = time_who.setdefault((e["actor"], e["uid"] if human else name), {"actor": e["actor"], "who": name, "minutes": 0.0, "overlap": 0.0})
+            w["minutes"] += e["net"]
+            w["overlap"] += (e["minutes"] or 0) - e["net"]
+            overlap += (e["minutes"] or 0) - e["net"]
+            time_actor[e["actor"]] = time_actor.get(e["actor"], 0) + e["net"]
+            time_cat[e["category"] or ""] = time_cat.get(e["category"] or "", 0) + e["net"]
             d = time_day.setdefault(e["day"], {})
-            d[e["actor"]] = d.get(e["actor"], 0) + e["minutes"]
+            d[e["actor"]] = d.get(e["actor"], 0) + e["net"]
         elif e["kind"] == "verbrauch":
             u = usage.setdefault((e["who"], e["unit"]), {"who": e["who"], "unit": e["unit"], "amount": 0, "entries": 0})
             u["amount"] += e["amount"]
             u["entries"] += 1
-        else:
-            sw = spend_who.setdefault((e["unit"], e["category"] or "", e["who"] or ""), {"currency": e["unit"], "category": e["category"] or "", "who": e["who"] or "", "amount": 0, "entries": 0})
-            sw["amount"] += e["amount"] or 0
-            sw["entries"] += 1
-            sp = spend.setdefault((e["unit"], e["category"] or ""), {"currency": e["unit"], "category": e["category"] or "", "amount": 0, "entries": 0})
-            sp["amount"] += e["amount"]
-            sp["entries"] += 1
-    overlap = 0.0
-    for person in set(spans) | set(loose):
-        raw = sum((b - a).total_seconds() for a, b in spans.get(person, [])) / 60
-        net = union_minutes(spans.get(person, []))
-        overlap += raw - net
-        minutes = net + loose.get(person, 0)
-        time_who[person] = {"actor": person[0], "who": person[1], "minutes": round(minutes, 1), "overlap": round(raw - net, 1)}
-        time_actor[person[0]] = round(time_actor.get(person[0], 0) + minutes, 1)
+    for w in time_who.values():
+        w["minutes"], w["overlap"] = round(w["minutes"], 1), round(w["overlap"], 1)
+    time_actor = {k: round(v, 1) for k, v in time_actor.items()}
+    # Ausgaben wie im Reiter «Ausgaben»: Wiederholungen aufgeloest, API-Kosten der KIs eingerechnet.
+    for x in st2_expenses(con, lo, hi) if fin else []:
+        sw = spend_who.setdefault((x["currency"], x["category"], x["who"] or ""), {"currency": x["currency"], "category": x["category"], "who": x["who"] or "", "amount": 0, "entries": 0})
+        sp = spend.setdefault((x["currency"], x["category"]), {"currency": x["currency"], "category": x["category"], "amount": 0, "entries": 0})
+        for t in (sw, sp):
+            t["amount"] = round(t["amount"] + x["amount"], 2)
+            t["entries"] += 1
+    counts, listed = {"alle": len(ent)}, []
+    for i, e in enumerate(ent):
+        for k in (e["kind"], e["actor"]):
+            counts[k] = counts.get(k, 0) + 1
+        # Die neusten 2000 und je Art und Beteiligten mindestens die neusten 200, damit kein Filter der Liste leer bleibt.
+        if every or i < 2000 or min(counts[e["kind"]], counts[e["actor"]]) <= 200:
+            listed.append(e)
     # Partien aus dem Spiel: Dauer, Spieler, Builds und beliebige Zaehler, die das Spiel unter data.stats mitschickt (Zahl je Schluessel).
     ms = rows(con, "SELECT m.*, u.display_name AS player FROM matches m LEFT JOIN users u ON u.id=m.user_id WHERE substr(m.created_at,1,10)>=? AND substr(m.created_at,1,10)<=?", (lo, hi))
     counters, by_player, by_build, with_stats = {}, {}, {}, 0
@@ -7145,7 +7223,7 @@ def stats_data(con, user, admin, q):
             b = bucket.setdefault(name, {"name": name, "matches": 0, "seconds": 0})
             b["matches"] += 1
             b["seconds"] += mt["duration"]
-    open_minutes = sum(e["minutes"] for e in ent if e["kind"] == "zeit" and e["source"] == "spiel")
+    open_minutes = sum(e["net"] for e in ent if e["kind"] == "zeit" and e["source"] == "spiel")
     timer = one(con, "SELECT * FROM timers WHERE user_id=?", (user["id"],))
     out = {"from": lo, "to": hi, "now": now(), "admin": admin, "project": P.slug,
            "time": {"actors": time_actor, "people": sorted(time_who.values(), key=lambda x: -x["minutes"]),
@@ -7156,36 +7234,42 @@ def stats_data(con, user, admin, q):
            "game": {"matches": len(ms), "match_seconds": sum(mt["duration"] for mt in ms), "open_minutes": round(open_minutes, 1), "with_stats": with_stats,
                     "counters": dict(sorted(counters.items(), key=lambda x: -x[1])),
                     "players": sorted(by_player.values(), key=lambda x: -x["seconds"]), "builds": sorted(by_build.values(), key=lambda x: -x["seconds"])},
-           "entries": ent[:2000], "entry_count": len(ent), "timer": timer,
-           "providers": list(AGENT_PROVIDERS.values()), "agents": [r["name"] for r in rows(con, "SELECT name FROM agents WHERE active=1 ORDER BY name")],
+           "entries": listed, "entry_count": len(ent), "entry_counts": counts, "timer": timer,
+           "providers": list(AGENT_PROVIDERS.values()), "agents": [r["name"] for r in rows(con, "SELECT name FROM agents WHERE active=1 ORDER BY name")] if full else [],
            "currency": get_setting(con, "stats_currency", "CHF"),
            "users": rows(con, "SELECT id, display_name, role FROM users WHERE disabled=0 ORDER BY display_name") if admin else []}
     if admin:
         out["settings"] = {k: get_setting(con, k, CLAUDE_USER if k == "stats_agents" else "CHF") for k in STATS_SETTINGS}
+    out["ki"] = st2_ki(con, user, admin, q)  # dieselben Zahlen wie in den Reitern «KI-Nutzung» und «Spiel»
+    out["play"] = {k: v for k, v in st2_game(con, user, admin, q).items() if k in ("total", "builds", "players", "source")}
     out["team_agents"] = team_usage(con, lo, hi)  # <gw-teamagenten:stats>
     out["delegation"] = delegations(con, ent)  # wer gibt wie viel Arbeit an welche KI
     return out
 
 
-def game_session(con, user, data):
+def game_session(con, user, data, start=""):
     """Das Spiel meldet, wie lange gespielt wurde (seconds) und ab neueren Builds, wie lange es offen war (open_seconds).
     Derselbe Sitzungsschluessel ersetzt den Eintrag (Zwischenstaende waehrend des Spielens). Unter 5 Sekunden zaehlt nichts."""
     seconds = max(0, min(as_int(data.get("seconds") or 0), 86400))
     session = S(data, "session", 80)
     if not session or seconds < 5:
         return {"ok": True, "skipped": True}
-    end = now()
-    start = (parse_ts(end) - timedelta(seconds=seconds)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    end, key = now(), ("%d:%s" % (user["id"], session))[:160]
+    old = one(con, "SELECT minutes, started_at FROM ledger WHERE source='spiel' AND ext_key=?", (key,))
+    if old:  # verspaetete Zwischenmeldung: die Spielzeit geht nie zurueck, der Beginn bleibt
+        seconds = max(seconds, round((old["minutes"] or 0) * 60))
+        start = old["started_at"] or start
+    start = start or (parse_ts(end) - timedelta(seconds=seconds)).strftime("%Y-%m-%dT%H:%M:%SZ")
     games = max(0, min(as_int(data.get("matches") or 0), 999))
     if data.get("open_seconds") is not None:  # seconds = gespielt, open_seconds = Spiel offen
         opened = max(seconds, min(as_int(data.get("open_seconds") or 0), 86400))
         note = "gespielt %d:%02d · offen %d:%02d · %d Partien" % (seconds // 3600, seconds // 60 % 60, opened // 3600, opened // 60 % 60, games)
     else:
         note = "Spiel offen, %d Partien" % games
-    v = ledger_fields(con, {"kind": "zeit", "category": "spielen", "started_at": start, "ended_at": end, "day": start[:10], "ext_key": "%d:%s" % (user["id"], session),
+    v = ledger_fields(con, {"kind": "zeit", "category": "spielen", "started_at": start, "ended_at": end, "day": start[:10], "ext_key": key, "minutes": seconds / 60,
                             "ref": S(data, "build", 80), "note": note}, user, False)
     v["source"] = "spiel"
-    day_n = one(con, "SELECT COUNT(*) AS n, COALESCE(SUM(minutes),0) AS m FROM ledger WHERE source='spiel' AND user_id=? AND day=? AND ext_key<>?",
+    day_n = one(con, "SELECT COUNT(*) AS n, COALESCE(SUM(minutes),0) AS m FROM ledger WHERE source='spiel' AND deleted_at IS NULL AND user_id=? AND day=? AND ext_key<>?",
                 (user["id"], v["day"], v.get("ext_key") or ""))
     if day_n["n"] >= 300 or day_n["m"] + seconds / 60 > 1440:  # mehr als ein Tag Spielzeit am Tag ist ein Fehler oder Missbrauch
         return {"ok": True, "skipped": True}
@@ -7274,7 +7358,12 @@ def st2_visible(con, user, admin, ent):
     if st2_full(user, admin):
         return ent
     own = st2_own_agents(con, user["id"])
-    return [e for e in ent if e.get("user_id") == user["id"] or (e.get("agent_id") is not None and e.get("agent_id") in own)]
+    return [e for e in ent if st2_mine(e, user["id"], own)]
+
+
+def st2_mine(e, uid, own):
+    """Eigener Eintrag: das Konto darin zaehlt; nur ohne Konto der heutige Besitzer des Agenten (der kann gewechselt haben)."""
+    return e.get("user_id") == uid or (not e.get("user_id") and e.get("agent_id") is not None and e.get("agent_id") in own)
 
 
 def st2_stats_post(con, user, admin, out):
@@ -7285,12 +7374,44 @@ def st2_stats_post(con, user, admin, out):
         out["team_agents"] = sec2_usage(con, out.get("team_agents") or [], user["id"], False)
         out["limited"] = True
     out["finance"] = st2_fin(user, admin)
+    if not out["finance"]:
+        out["team_agents"] = st2_hide_money(out["team_agents"])
     return out
+
+
+def st2_hide_money(items):
+    """Ohne Recht «Finanzen»: Betraege aus der Liste je Entwickler und Agent nehmen."""
+    return [dict(r, usage={u: n for u, n in r["usage"].items() if st2_unit_kind(u) != "money"}) for r in items]
+
+
+def st2_day_ok(day):
+    """Gibt es diesen Tag im Kalender? (2026-99-01 passt zur Form, ist aber keiner)"""
+    try:
+        return bool(ST2_DATE.match(day or "")) and bool(datetime.strptime(day, "%Y-%m-%d"))
+    except ValueError:
+        return False
 
 
 def st2_range(q):
     lo, hi = str(q.get("from") or "")[:10], str(q.get("to") or "")[:10]
-    return (lo if ST2_DATE.match(lo) else "0000-00-00"), (hi if ST2_DATE.match(hi) else "9999-99-99")
+    return (lo if st2_day_ok(lo) else "0000-00-00"), (hi if st2_day_ok(hi) else "9999-99-99")
+
+
+def st2_stamp(con):
+    """Kurzer Pruefwert ueber alle Zahlen der Statistik: aendert er sich, gibt es etwas Neues (die Seite laedt dann nach)."""
+    live = (datetime.now(timezone.utc) - timedelta(seconds=180)).strftime("%Y-%m-%dT%H:%M:%SZ")
+    parts = [now()[:10]]
+    for sql, args in (("SELECT COUNT(*), MAX(id), MAX(updated_at), MAX(deleted_at), MAX(ended_at), TOTAL(minutes), TOTAL(amount) FROM ledger", ()),
+                      ("SELECT COUNT(*), TOTAL(minutes), TOTAL(amount) FROM ledger WHERE deleted_at IS NULL", ()),
+                      ("SELECT COUNT(*), MAX(last_at), SUM(seconds), SUM(events), SUM(CASE WHEN state='laeuft' AND last_at>? THEN 1 ELSE 0 END) FROM game_sessions", (live,)),
+                      ("SELECT COUNT(*), MAX(id) FROM matches", ()), ("SELECT COUNT(*), MAX(updated_at), TOTAL(amount) FROM budgets", ()),
+                      ("SELECT COUNT(*), MAX(started_at) FROM timers", ()),
+                      ("SELECT group_concat(id || ':' || display_name || ':' || role || ':' || COALESCE(team_role,'') || ':' || disabled, '|') FROM users", ()),
+                      ("SELECT group_concat(id || ':' || name || ':' || color || ':' || position, '|') FROM team_roles", ()),
+                      ("SELECT group_concat(id || ':' || name || ':' || COALESCE(owner_id,0) || ':' || provider || ':' || model || ':' || active, '|') FROM agents", ()), ("SELECT COUNT(*) FROM bugs WHERE signature<>''", ()),
+                      ("SELECT group_concat(value) FROM settings WHERE key IN ('stats_agents','stats_currency','st2_telemetry')", ())):
+        parts.append(tuple(con.execute(sql, args).fetchone()))
+    return hashlib.sha256(repr(parts).encode()).hexdigest()[:16]
 
 
 def st2_day_shift(day, n):
@@ -7344,60 +7465,44 @@ def st2_team(con, user, admin, q):
     lo, hi = st2_range(q)
     full = st2_full(user, admin)
     people, roles = st2_people(con)
-    per, ki, cats = {}, {}, {}
-    for e in rows(con, "SELECT user_id, agent_id, actor, source, day, started_at, ended_at, minutes, category FROM ledger "
-                       "WHERE deleted_at IS NULL AND kind='zeit' AND day>=? AND day<=?", (lo, hi)):
-        u = e["user_id"]
-        if not u:
-            continue
-        actor = LEDGER_ACTOR_ALIAS.get(e["actor"], e["actor"])
-        if actor in ("agent", "ki"):
-            # KI-Arbeitszeit zaehlt beim Menschen, fuer den der Agent arbeitet (Besitzer), nicht als menschliche Zeit.
-            ki[u] = ki.get(u, 0) + (e["minutes"] or 0)
-            continue
-        p = per.setdefault((u, e["day"]), {"spans": [], "loose": 0.0, "src": {}, "cat": {}})
-        src = st2_src(e["source"])
-        p["src"][src] = p["src"].get(src, 0) + (e["minutes"] or 0)
-        c = e["category"] or ""
-        p["cat"][c] = p["cat"].get(c, 0) + (e["minutes"] or 0)
-        try:
-            if e["started_at"] and e["ended_at"]:
-                p["spans"].append((parse_ts(e["started_at"]), parse_ts(e["ended_at"])))
-                continue
-        except ApiError:
-            pass
-        p["loose"] += e["minutes"] or 0
     rec = {}
 
-    def person(u):
-        info = people.get(u) or {"id": u, "name": "#%d" % u, "roles": ["ohne"], "main": "ohne", "bot": False, "admin": False, "gone": True}
-        return rec.setdefault(u, dict(info, minutes=0.0, overlap=0.0, ki_minutes=0.0, days={}, src={}, last_day=""))
-    for (u, day), p in per.items():
-        r = person(u)
-        raw = sum((b - a).total_seconds() for a, b in p["spans"]) / 60
-        net = union_minutes(p["spans"])
-        r["overlap"] += raw - net
-        m = net + p["loose"]
+    def person(u, name=""):
+        info = people.get(u) or {"id": u or 0, "name": name or ("#%d" % u if u else ""), "roles": ["ohne"], "main": "ohne", "bot": False, "admin": False, "gone": True}
+        return rec.setdefault(u or name, dict(info, minutes=0.0, overlap=0.0, ki_minutes=0.0, days={}, src={}, cats={}, last_day=""))
+    ent = rows(con, "SELECT id, user_id, agent_id, actor, who, source, day, started_at, ended_at, minutes, category FROM ledger "
+                    "WHERE deleted_at IS NULL AND kind='zeit' AND day>=? AND day<=?", (lo, hi))
+    st2_net(con, ent, full)
+    for e in ent:
+        if not e["uid"] and not full:
+            continue
+        if e["actor"] in ("agent", "ki"):
+            # KI-Arbeitszeit zaehlt beim Menschen, fuer den der Agent arbeitet (Besitzer), nicht als menschliche Zeit.
+            # Ohne Konto: eine Zeile ohne Namen, damit die Summe stimmt.
+            person(e["uid"])["ki_minutes"] += e["net"]
+            continue
+        r, m = person(e["uid"], e["who"] or "–"), e["net"]  # ohne Konto: eigene Zeile mit dem eingetragenen Namen
         r["minutes"] += m
-        r["days"][day] = r["days"].get(day, 0) + m
-        r["last_day"] = max(r["last_day"], day)
-        for k, v in p["src"].items():
-            r["src"][k] = r["src"].get(k, 0) + v
-        for k, v in p["cat"].items():
-            cats[k] = cats.get(k, 0) + v
-    for u, m in ki.items():
-        person(u)["ki_minutes"] += m
+        r["overlap"] += (e["minutes"] or 0) - m
+        r["days"][e["day"]] = r["days"].get(e["day"], 0) + m
+        r["last_day"] = max(r["last_day"], e["day"])
+        src, c = st2_src(e["source"]), e["category"] or ""
+        r["src"][src] = r["src"].get(src, 0) + m
+        r["cats"][c] = r["cats"].get(c, 0) + m
     if full:  # alle aktiven Menschen zeigen, auch ohne Zeit (wer hat nichts erfasst?)
         for u, info in people.items():
             if not info["bot"] and not info["gone"]:
                 person(u)
     role_f, user_f = str(q.get("role") or ""), as_int(q.get("user") or 0)
+    everyone = sorted(({"id": x["id"], "name": x["name"]} for x in rec.values() if x["id"]), key=lambda x: (x["name"] or "").lower()) if full else []
     sel = [r for r in rec.values() if (not role_f or role_f in r["roles"]) and (not user_f or r["id"] == user_f)]
     if not full:
         sel = [r for r in sel if r["id"] == user["id"]]
     rstat = {x["key"]: dict(x, minutes=0.0, minutes_all=0.0, ki_minutes=0.0, people=0) for x in roles}
-    days = {}
+    days, cats = {}, {}
     for r in sel:
+        for c, m in r["cats"].items():
+            cats[c] = cats.get(c, 0) + m
         for k in r["roles"]:
             if k in rstat:
                 rstat[k]["minutes_all"] += r["minutes"]
@@ -7418,7 +7523,7 @@ def st2_team(con, user, admin, q):
     out_roles = [dict(v, minutes=rnd(v["minutes"]), minutes_all=rnd(v["minutes_all"]), ki_minutes=rnd(v["ki_minutes"]))
                  for v in rstat.values() if v["people"] or v["minutes"]]
     return {"from": lo, "to": hi, "full": full, "rule": "hauptrolle", "people": out_people, "roles": out_roles if full else [],
-            "all_roles": roles, "days": [dict(v, total=rnd(v["total"])) for _, v in sorted(days.items())],
+            "all_roles": roles, "all_people": everyone, "days": [dict(v, total=rnd(v["total"])) for _, v in sorted(days.items())],
             "total": rnd(sum(r["minutes"] for r in sel)), "ki_total": rnd(sum(r["ki_minutes"] for r in sel)),
             "multi": sum(1 for r in sel if len(r["roles"]) > 1),
             "categories": sorted(({"category": k, "minutes": rnd(v)} for k, v in cats.items()), key=lambda x: -x["minutes"]) if full else []}
@@ -7441,17 +7546,26 @@ def st2_money_add(d, cur, amount):
     d[cur] = round(d.get(cur, 0) + (amount or 0), 2)
 
 
+def st2_quota_parts(who):
+    """«Codex-Abo · Woche bis 2026-12-22 · Anna» -> (Anbieter und Fenster, Ablauf, Person)."""
+    m = re.match(r"^(.*?)\s+bis\s+(\d{4}-\d{2}-\d{2})(?:\s*·\s*(.*))?$", who or "")
+    return (m.group(1).strip(), m.group(2), (m.group(3) or "").strip()) if m else ((who or "").strip(), "", "")
+
+
 def st2_ki(con, user, admin, q):
     """KI-Nutzung im Zeitraum: Aufrufe, Tokens, Arbeitszeit, Rechenwert und (mit Finanzrecht) Bezahltes – gruppiert."""
     lo, hi = st2_range(q)
     full, fin = st2_full(user, admin), st2_fin(user, admin)
     people, roles = st2_people(con)
-    own = st2_own_agents(con, user["id"])
+    names = st2_names(con)
     rname = {r["key"]: r["name"] for r in roles}
-    ent = rows(con, "SELECT l.id, l.kind, l.actor, l.who, l.user_id, l.agent_id, l.category, l.day, l.minutes, l.amount, l.unit, l.provider, l.model, l.billing, "
+    ent = rows(con, "SELECT l.id, l.kind, l.actor, l.who, l.user_id, l.agent_id, l.category, l.day, l.started_at, l.ended_at, l.minutes, l.amount, l.unit, l.provider, l.model, l.billing, l.created_at, l.updated_at, "
                     "a.name AS agent_name, a.owner_id AS agent_owner, a.provider AS agent_provider, a.model AS agent_model FROM ledger l "
                     "LEFT JOIN agents a ON a.id=l.agent_id WHERE l.deleted_at IS NULL AND l.day>=? AND l.day<=? AND "
-                    "(l.kind='verbrauch' OR (l.kind='zeit' AND l.actor IN ('agent','claude')) OR (l.kind='ausgabe' AND l.category='ki'))", (lo, hi))
+                    "(l.kind='verbrauch' OR (l.kind='zeit' AND l.actor IN ('agent','claude','ki')))", (lo, hi))
+    st2_net(con, ent)
+    if fin:  # Bezahlt: dieselben Buchungen wie im Reiter «Ausgaben» (Wiederholungen, API-Kosten)
+        ent += [x for x in st2_expenses(con, lo, hi) if x["category"] == "ki"]
     fam_f, role_f, user_f = str(q.get("provider") or ""), str(q.get("role") or ""), as_int(q.get("user") or 0)
     blank = lambda key, label, **kw: dict({"key": key, "label": label, "tokens": 0, "tokens_in": 0, "tokens_out": 0, "tokens_cache": 0, "requests": 0,
                                            "minutes": 0.0, "value": {}, "entries": 0}, **kw)
@@ -7460,7 +7574,7 @@ def st2_ki(con, user, admin, q):
     paid, paid_by, quotas = {}, {}, {}
     for e in ent:
         person_id = e["user_id"] or e["agent_owner"]
-        if not full and not (person_id == user["id"] or (e["agent_id"] is not None and e["agent_id"] in own)):
+        if e["kind"] != "ausgabe" and not full and person_id != user["id"]:
             continue
         prov = e["provider"] or e["agent_provider"] or ""
         parts = [x.strip() for x in (e["who"] or "").split(" · ")]
@@ -7472,19 +7586,20 @@ def st2_ki(con, user, admin, q):
         if fam_f and fam != fam_f or role_f and not (pinfo and role_f in pinfo["roles"]) or user_f and person_id != user_f:
             continue
         if e["kind"] == "ausgabe":
-            if fin:
-                cur = e["unit"] or "CHF"
-                st2_money_add(paid, cur, e["amount"])
-                st2_money_add(paid_by.setdefault(e["billing"] or "offen", {}), cur, e["amount"])
+            st2_money_add(paid, e["currency"], e["amount"])
+            st2_money_add(paid_by.setdefault(e["billing"] or "offen", {}), e["currency"], e["amount"])
             continue
         kind = "minutes" if e["kind"] == "zeit" else st2_unit_kind(e["unit"])
         if kind == "quota":
-            k = parts[0] if parts else (e["who"] or "")
-            old = quotas.get(e["who"])
-            if not old or e["day"] >= old["day"]:
-                quotas[e["who"]] = {"who": e["who"], "family": fam, "percent": e["amount"], "day": e["day"]}
+            # Ein Stand, kein Verbrauch zum Zusammenzaehlen: je Person und Fenster gilt nur der neuste.
+            label, until, name = st2_quota_parts(e["who"])
+            k = (label.lower(), e["user_id"] or st2_by_name(names, name) or 0, name.lower())
+            rank = (e["day"], e["updated_at"] or e["created_at"] or "", until, e["id"])
+            if k not in quotas or rank > quotas[k]["rank"]:
+                quotas[k] = {"rank": rank, "who": e["who"], "label": label, "until": until, "person": name, "family": fam, "percent": e["amount"], "day": e["day"],
+                             "expired": bool(until) and until < now()[:10]}
             continue
-        if kind == "other":
+        if kind == "other" or kind == "money" and not fin:
             continue
         keys = {"provider": (fam, fam), "model": (fam + "|" + (model or "?"), model or "?"), "tool": (tool, tool),
                 "person": (str(person_id or 0), pinfo["name"] if pinfo else (parts[-1] if len(parts) >= 3 else e["who"] or "–")),
@@ -7495,7 +7610,7 @@ def st2_ki(con, user, admin, q):
         for t in targets:
             t["entries"] += 1
             if kind == "minutes":
-                t["minutes"] = round(t["minutes"] + (e["minutes"] or 0), 2)
+                t["minutes"] += e["net"]
             elif kind == "tokens":
                 n = e["amount"] or 0
                 t["tokens"] += n
@@ -7510,8 +7625,11 @@ def st2_ki(con, user, admin, q):
                 t["requests"] += e["amount"] or 0
             elif kind == "money":
                 st2_money_add(t["value"], e["unit"][:3], e["amount"])
+    for x in [tot] + [x for g in groups.values() for x in g.values()]:
+        x["minutes"] = round(x["minutes"], 2)
     order = lambda d: sorted(d.values(), key=lambda x: (-x["tokens"], -x["requests"], -x["minutes"], x["label"] or ""))
-    out = {"from": lo, "to": hi, "full": full, "finance": fin, "total": tot, "quotas": sorted(quotas.values(), key=lambda x: x["who"]),
+    out = {"from": lo, "to": hi, "full": full, "finance": fin, "total": tot,
+           "quotas": [{k: v for k, v in x.items() if k != "rank"} for x in sorted(quotas.values(), key=lambda x: (x["expired"], x["who"]))],
            "providers": order(groups["provider"]), "models": order(groups["model"]), "tools": order(groups["tool"]),
            "people": order(groups["person"]) if full else [x for x in order(groups["person"]) if x["key"] == str(user["id"])],
            "agents": order(groups["agent"]), "roles": order(groups["role"]) if full else [],
@@ -7521,52 +7639,86 @@ def st2_ki(con, user, admin, q):
     return out
 
 
-def st2_game(con, user, admin, q):
-    """Spiel-Telemetrie: Sitzungen, Spielzeit, Spieler, Builds, Plattformen, Abstuerze und Ereignisse im Zeitraum."""
+def st2_later(ts, seconds):
+    return (parse_ts(ts) + timedelta(seconds=seconds)).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def st2_game_rows(con, q):
+    """Spielsitzungen im Zeitraum mit den Filtern build, platform, version und test – fuer Anzeige, Kennzahlen und CSV dieselben Zeilen.
+    Dazu kommt, was keine Sitzung hat: Spielzeit aus dem Buch (Schluessel «Konto:Sitzung») und Partien aus der Zeit, bevor das Konto
+    Sitzungen meldete, soweit keine gebuchte Spielzeit sie schon abdeckt. So verschwindet nichts, und nichts zaehlt doppelt."""
     lo, hi = st2_range(q)
-    full = st2_full(user, admin)
-    where, args = ["g.day>=?", "g.day<=?"], [lo, hi]
+    where, args = [], []
     if str(q.get("test") or "") != "1":
         where.append("g.test=0")
     for f in ("build", "platform", "version"):
         if q.get(f):
             where.append("g.%s=?" % f)
             args.append(str(q.get(f))[:80])
-    ss = rows(con, "SELECT g.*, u.display_name AS account FROM game_sessions g LEFT JOIN users u ON u.id=g.user_id WHERE " + " AND ".join(where)
-              + " ORDER BY g.last_at DESC", tuple(args))
+    ss = rows(con, "SELECT g.*, u.display_name AS account FROM game_sessions g LEFT JOIN users u ON u.id=g.user_id WHERE "
+              + " AND ".join(["g.day>=?", "g.day<=?"] + where) + " ORDER BY g.last_at DESC", tuple([lo, hi] + args))
     source = "sessions"
-    if not ss and not q.get("platform") and not q.get("version"):
-        # Ohne Sitzungsmessung: gemeldete Partien (matches) als Spielzeit zeigen, wie im bisherigen Portal.
-        margs, mwhere = [lo, hi], "substr(m.created_at,1,10)>=? AND substr(m.created_at,1,10)<=?"
-        if q.get("build"):
-            mwhere += " AND m.build=?"
-            margs.append(str(q.get("build"))[:80])
-        for m in rows(con, "SELECT m.*, u.display_name AS account FROM matches m LEFT JOIN users u ON u.id=m.user_id WHERE " + mwhere
-                      + " ORDER BY m.created_at DESC", tuple(margs)):
+    if not q.get("platform") and not q.get("version"):
+        build = str(q.get("build") or "")[:80]
+        line = lambda **kw: dict({"player": "", "state": "beendet", "version": "", "platform": "", "engine": "", "crashes": 0, "errors": 0,
+                                  "events": 0, "matches": 0, "test": 0}, **kw)
+        old, booked, spans, measured, begin, modern = [], False, {}, set(), {}, set()
+        for g in rows(con, "SELECT user_id, session, day, build, started_at, last_at, seconds, test FROM game_sessions"):
+            measured.add(("%s:%s" % (g["user_id"], g["session"]))[:160])
+            if not g["test"] and g["seconds"] > 0:
+                begin[g["user_id"]] = min(begin.get(g["user_id"], "9999"), g["started_at"])
+                modern.add((g["user_id"], g["build"]))
+                spans.setdefault((g["user_id"], g["day"]), []).append((g["started_at"], g["last_at"], g["build"]))
+        for e in rows(con, "SELECT l.*, u.display_name AS account FROM ledger l LEFT JOIN users u ON u.id=l.user_id WHERE l.deleted_at IS NULL AND l.kind='zeit' "
+                           "AND l.source='spiel' AND l.day>=? AND l.day<=?", (lo, hi)):
+            if e["ext_key"] and e["ext_key"] in measured:
+                continue
+            sec = round((e["minutes"] or 0) * 60)
+            spans.setdefault((e["user_id"], e["day"]), []).append((e["started_at"], e["ended_at"], e["ref"] or ""))
+            if not build or e["ref"] == build:
+                booked = True
+                old.append(line(id="l%d" % e["id"], user_id=e["user_id"], account=e["account"] or e["who"], day=e["day"], started_at=e["started_at"] or e["day"],
+                                last_at=e["ended_at"] or e["day"], seconds=sec, open_seconds=sec, build=e["ref"] or ""))
+        for m in rows(con, "SELECT m.*, u.display_name AS account FROM matches m LEFT JOIN users u ON u.id=m.user_id WHERE substr(m.created_at,1,10)>=? "
+                           "AND substr(m.created_at,1,10)<=?" + (" AND m.build=?" if build else ""), tuple([lo, hi] + ([build] if build else []))):
+            t, sec, mb = m["created_at"], int(m["duration"] or 0), m["build"] or ""
+            # Schon enthalten: Das Konto misst diesen Build (oder einen unbekannten) bereits mit Sitzungen, oder die Mitte der Partie liegt
+            # in einer Sitzung oder gebuchten Spielzeit desselben Builds.
+            if t >= begin.get(m["user_id"], "9999") and (not mb or (m["user_id"], mb) in modern):
+                continue
+            mid = st2_later(t, -sec // 2)
+            if any(not (mb and b2 and mb != b2) and (not a or not b or a <= mid <= st2_later(b, 120)) for a, b, b2 in spans.get((m["user_id"], t[:10]), ())):
+                continue
             try:
                 md = json.loads(m["data"] or "{}")
             except ValueError:
                 md = {}
             pl = md.get("player") if isinstance(md, dict) and isinstance(md.get("player"), str) else ""
-            ss.append({"id": "p%d" % m["id"], "user_id": m["user_id"], "account": m["account"], "player": pl[:80], "day": m["created_at"][:10],
-                       "started_at": m["created_at"], "last_at": m["created_at"], "seconds": int(m["duration"] or 0), "open_seconds": 0,
-                       "state": "beendet", "build": m["build"] or "", "version": "", "platform": "", "engine": "", "crashes": 0, "errors": 0,
-                       "events": 0, "matches": 1, "test": 0})
-        if ss:
+            old.append(line(id="p%d" % m["id"], user_id=m["user_id"], account=m["account"], player=pl[:80], day=t[:10], started_at=t,
+                            last_at=t, seconds=sec, open_seconds=sec, build=m["build"] or "", matches=1))
+        if old and not ss and not booked:
             source = "matches"
+        ss = sorted(ss + old, key=lambda x: x["last_at"], reverse=True)
+    return ss, source, where, args
+
+
+def st2_game(con, user, admin, q):
+    """Spiel-Telemetrie: Sitzungen, Spielzeit, Spieler, Builds, Plattformen, Abstuerze und Ereignisse im Zeitraum.
+    Summen gelten fuers ganze Projekt; Namen, einzelne Spieler und Sitzungen anderer nur mit st2_full."""
+    lo, hi = st2_range(q)
+    full = st2_full(user, admin)
+    ss, source, where, args = st2_game_rows(con, q)
     t = parse_ts(now())
     live_since = (t - timedelta(seconds=180)).strftime("%Y-%m-%dT%H:%M:%SZ")
     groups = {g: {} for g in ("build", "platform", "version", "day", "player", "engine")}
     tot = {"sessions": 0, "seconds": 0, "open_seconds": 0, "matches": 0, "crashes": 0, "crash_sessions": 0, "errors": 0, "events": 0, "running": 0}
-    players = set()
     for s in ss:
         who = s["player"] or s["account"] or "–"
-        players.add((s["user_id"], s["player"] or ""))
         crashed = 1 if s["state"] == "absturz" or s["crashes"] else 0
         running = 1 if s["state"] == "laeuft" and s["last_at"] > live_since else 0
         keys = {"build": s["build"] or s["version"] or "–", "platform": s["platform"] or "–", "version": s["version"] or "–", "day": s["day"],
-                "player": who, "engine": s["engine"] or "–"}
-        for t2 in [tot] + [groups[g].setdefault(k, {"key": k, "sessions": 0, "seconds": 0, "open_seconds": 0, "matches": 0, "crashes": 0,
+                "player": (s["user_id"], who), "engine": s["engine"] or "–"}
+        for t2 in [tot] + [groups[g].setdefault(k, {"key": who if g == "player" else k, "last_at": s["last_at"], "sessions": 0, "seconds": 0, "open_seconds": 0, "matches": 0, "crashes": 0,
                                                      "crash_sessions": 0, "errors": 0, "events": 0, "running": 0}) for g, k in keys.items()]:
             t2["sessions"] += 1
             t2["seconds"] += s["seconds"]
@@ -7577,25 +7729,30 @@ def st2_game(con, user, admin, q):
             t2["errors"] += s["errors"]
             t2["events"] += s["events"]
             t2["running"] += running
-    tot["players"] = len(players)
+    tot["players"] = len(groups["player"])
     tot["avg_seconds"] = round(tot["seconds"] / tot["sessions"]) if tot["sessions"] else 0
     tot["crash_rate"] = round(100.0 * tot["crash_sessions"] / tot["sessions"], 1) if tot["sessions"] else 0.0
     order = lambda d: sorted(d.values(), key=lambda x: (-x["seconds"], -x["sessions"], str(x["key"])))
-    me = user.get("display_name") or ""
     recent = []
-    for s in ss[:30]:
+    for s in (ss if full else [x for x in ss if x["user_id"] == user["id"]])[:30]:
         mine = s["user_id"] == user["id"]
         recent.append({"id": s["id"], "day": s["day"], "started_at": s["started_at"], "last_at": s["last_at"], "seconds": s["seconds"], "open_seconds": s["open_seconds"],
                        "state": s["state"], "build": s["build"], "version": s["version"], "platform": s["platform"], "engine": s["engine"], "crashes": s["crashes"],
                        "errors": s["errors"], "events": s["events"], "matches": s["matches"], "test": s["test"],
                        "player": (s["player"] or s["account"] or "") if (full or mine) else "", "mine": mine})
-    ev_where = "day>=? AND day<=?" + ("" if str(q.get("test") or "") == "1" else " AND session_id IN (SELECT id FROM game_sessions WHERE test=0)")
-    events = rows(con, "SELECT name, COUNT(*) AS n, ROUND(SUM(value), 2) AS total FROM game_events WHERE " + ev_where + " GROUP BY name ORDER BY n DESC LIMIT 25", (lo, hi))
-    ms = one(con, "SELECT COUNT(*) AS n, COALESCE(SUM(duration),0) AS sec FROM matches WHERE substr(created_at,1,10)>=? AND substr(created_at,1,10)<=?", (lo, hi))
+    ev_where = "day>=? AND day<=?" + (" AND session_id IN (SELECT g.id FROM game_sessions g WHERE " + " AND ".join(where) + ")" if where else "")
+    events = rows(con, "SELECT name, COUNT(*) AS n, ROUND(SUM(value), 2) AS total FROM game_events WHERE " + ev_where + " GROUP BY name ORDER BY n DESC LIMIT 25",
+                  tuple([lo, hi] + args))
+    build = str(q.get("build") or "")[:80]
+    ms = one(con, "SELECT COUNT(*) AS n, COALESCE(SUM(duration),0) AS sec FROM matches WHERE substr(created_at,1,10)>=? AND substr(created_at,1,10)<=?"
+             + (" AND build=?" if build else ""), tuple([lo, hi] + ([build] if build else [])))
+    # Auswahl der Filter: alles aus dem Zeitraum, nicht nur das gerade Gefilterte.
+    every = st2_game_rows(con, {"from": lo, "to": hi, "test": q.get("test")})[0] if any(q.get(f) for f in ("build", "platform", "version")) else ss
+    options = {"builds": sorted({x["build"] for x in every} - {""}), "platforms": sorted({x["platform"] for x in every} - {""})}
     crash_bugs = one(con, "SELECT COUNT(*) AS n FROM bugs WHERE signature<>'' AND substr(created_at,1,10)>=? AND substr(created_at,1,10)<=?", (lo, hi))
     return {"from": lo, "to": hi, "full": full, "total": tot, "builds": order(groups["build"]), "platforms": order(groups["platform"]),
             "versions": order(groups["version"]), "engines": order(groups["engine"]), "days": [groups["day"][k] for k in sorted(groups["day"])],
-            "players": order(groups["player"]) if full else [p for p in order(groups["player"]) if p["key"] == me],
+            "players": order(groups["player"] if full else {k: v for k, v in groups["player"].items() if k[0] == user["id"]}), "options": options,
             "recent": recent, "events": events, "matches": {"count": ms["n"], "seconds": ms["sec"]}, "crash_reports": crash_bugs["n"] if crash_bugs else 0,
             "telemetry": get_setting(con, "st2_telemetry", "1") != "0", "source": source}
 
@@ -7603,7 +7760,7 @@ def st2_game(con, user, admin, q):
 def st2_occurrences(e, lo, hi):
     """Tage, an denen eine (ggf. wiederkehrende) Ausgabe im Zeitraum faellig ist. Ohne Enddatum hoechstens bis heute."""
     day = e["day"]
-    if not ST2_DATE.match(day or ""):
+    if not st2_day_ok(day):
         return []
     rec = e.get("recurring") or ""
     if rec not in ("monat", "jahr"):
@@ -7612,8 +7769,11 @@ def st2_occurrences(e, lo, hi):
     if e.get("until_day") and ST2_DATE.match(e["until_day"]):
         stop = min(stop, e["until_day"])
     y, m, d = int(day[:4]), int(day[5:7]), int(day[8:10])
-    out, i = [], 0
-    while i < 1200:
+    # Gleich beim gewaehlten Zeitraum anfangen: alte Reihen brauchen keine Schritte durch alle Monate davor.
+    gone = (int(lo[:4]) - y) * 12 + int(lo[5:7]) - m
+    i = max(0, gone if rec == "monat" else gone // 12)
+    out, last_i = [], i + 1200
+    while i < last_i:
         mm = m + (i if rec == "monat" else 0)
         yy = y + (mm - 1) // 12 + (i if rec == "jahr" else 0)
         mm = (mm - 1) % 12 + 1
@@ -7630,14 +7790,16 @@ def st2_occurrences(e, lo, hi):
 def st2_expenses(con, lo, hi):
     """Alle faelligen Ausgaben im Zeitraum (Wiederholungen aufgeloest) plus KI-Kosten aus der API-Abrechnung (automatisch)."""
     items = []
+    more = lambda e: {k: e.get(k) for k in ("user_id", "agent_id", "agent_owner", "agent_provider", "agent_model", "agent_name", "provider", "model", "note", "ref", "created_by")}
     for e in rows(con, "SELECT * FROM ledger WHERE deleted_at IS NULL AND kind='ausgabe'"):
         for d in st2_occurrences(e, lo, hi):
-            items.append({"id": e["id"], "day": d, "category": e["category"] or "sonstiges", "who": e["who"], "amount": e["amount"] or 0,
-                          "currency": e["unit"] or "CHF", "recurring": e.get("recurring") or "", "auto": False})
-    for e in rows(con, "SELECT * FROM ledger WHERE deleted_at IS NULL AND kind='verbrauch' AND billing='api' AND day>=? AND day<=?", (lo, hi)):
+            items.append(dict(more(e), id=e["id"], kind="ausgabe", day=d, category=e["category"] or "sonstiges", who=e["who"], amount=e["amount"] or 0,
+                              currency=e["unit"] or "CHF", recurring=e.get("recurring") or "", billing=e.get("billing") or "", auto=False))
+    for e in rows(con, "SELECT l.*, a.name AS agent_name, a.owner_id AS agent_owner, a.provider AS agent_provider, a.model AS agent_model FROM ledger l "
+                       "LEFT JOIN agents a ON a.id=l.agent_id WHERE l.deleted_at IS NULL AND l.kind='verbrauch' AND l.billing='api' AND l.day>=? AND l.day<=?", (lo, hi)):
         if st2_unit_kind(e["unit"]) == "money":
-            items.append({"id": e["id"], "day": e["day"], "category": "ki", "who": e["who"], "amount": e["amount"] or 0, "currency": e["unit"][:3],
-                          "recurring": "", "auto": True})
+            items.append(dict(more(e), id=e["id"], kind="ausgabe", day=e["day"], category="ki", who=e["who"], amount=e["amount"] or 0, currency=e["unit"][:3],
+                              recurring="", billing="api", auto=True))
     return items
 
 
@@ -7651,10 +7813,12 @@ def st2_budget_window(period, today):
 
 def st2_budgets(con):
     today = now()[:10]
-    out = []
+    out, due = [], {}
     for b in rows(con, "SELECT * FROM budgets ORDER BY category"):
         lo, hi = st2_budget_window(b["period"], today)
-        spent = sum(x["amount"] for x in st2_expenses(con, lo, hi) if x["category"] == b["category"] and x["currency"] == b["currency"])
+        if lo not in due:
+            due[lo] = st2_expenses(con, lo, hi)
+        spent = sum(x["amount"] for x in due[lo] if x["category"] == b["category"] and x["currency"] == b["currency"])
         pct = round(100.0 * spent / b["amount"], 1) if b["amount"] else 0.0
         out.append({"category": b["category"], "amount": b["amount"], "currency": b["currency"], "period": b["period"], "spent": round(spent, 2),
                     "percent": pct, "state": "over" if pct > 100 else "warn" if pct >= 80 else "ok", "from": lo, "to": hi})
@@ -7675,8 +7839,9 @@ def st2_finance(con, user, admin, q):
             st2_money_add(auto, x["currency"], x["amount"])
     lst = rows(con, "SELECT l.id, l.day, l.category, l.who, l.amount, l.unit AS currency, l.recurring, l.until_day, l.note, l.ref, l.created_at, "
                     "u.display_name AS created_name FROM ledger l LEFT JOIN users u ON u.id=l.created_by WHERE l.deleted_at IS NULL AND l.kind='ausgabe' "
-                    "ORDER BY l.day DESC, l.id DESC LIMIT 1000")
-    lst = [x for x in lst if x["recurring"] or lo <= x["day"] <= hi]
+                    "ORDER BY l.day DESC, l.id DESC")
+    due = {x["id"] for x in items if not x["auto"]}
+    lst = [x for x in lst if x["id"] in due or lo <= x["day"] <= hi or (x["recurring"] and x["day"] > now()[:10])]  # kuenftige Abos bleiben aenderbar
     budgets = st2_budgets(con)
     return {"from": lo, "to": hi, "currency": get_setting(con, "stats_currency", "CHF"), "totals": totals, "auto_ki": auto,
             "categories": [{"category": k, "amount": v} for k, v in sorted(cats.items())], "months": [{"month": k, "amount": v} for k, v in sorted(months.items())],
@@ -7708,7 +7873,7 @@ def st2_expense_fields(con, data, old=None):
     for key, col in (("day", "day"), ("until", "until_day")):
         if key in data:
             d = str(data.get(key) or "")[:10]
-            if d and not ST2_DATE.match(d):
+            if d and not st2_day_ok(d):
                 raise ApiError(400, "Datum im Format JJJJ-MM-TT erwartet.")
             if col == "day" and not d:
                 raise ApiError(400, "Datum fehlt.")
@@ -7733,7 +7898,7 @@ def st2_ki_rows(con, user, ag, it):
     if person:
         ag = None
     day = str(it.get("day") or now()[:10])[:10]
-    if not ST2_DATE.match(day):
+    if not st2_day_ok(day):
         raise ApiError(400, "Datum im Format JJJJ-MM-TT erwartet.")
     provider = S(it, "provider", 30).strip().lower()
     model, tool = S(it, "model", 80).strip(), S(it, "tool", 40).strip()
@@ -7770,6 +7935,11 @@ def st2_ki_rows(con, user, ag, it):
             unit = S(it, "unit", 20, 1, "Einheit")
             out.append(dict(base, kind="verbrauch", amount=num("amount", 1e12), unit=unit, ext_key=key_of("legacy")))
         return out, meta, ext
+    known = sum(num(k, 1e12) for k, _ in ST2_TOKEN_UNITS if k != "tokens" and it.get(k) not in (None, "", 0))
+    if known and it.get("tokens") not in (None, "", 0):  # Gesamtzahl UND Bestandteile gemeldet: nur den Rest dazuzaehlen
+        it = dict(it, tokens=max(0, round(num("tokens", 1e12) - known, 2)))
+    if ext:  # Neue Meldung mit demselben Schluessel: was jetzt ausdruecklich 0 ist (oder in den Bestandteilen aufgeht), loest die alte Zeile ab.
+        meta["drop"] = [key_of(k) for k in [k for k, _ in ST2_TOKEN_UNITS] + ["requests", "cost"] if it.get(k) not in (None, "") and not num(k, 1e12)]
     for key, unit in ST2_TOKEN_UNITS:
         if it.get(key) not in (None, "", 0):
             out.append(dict(base, kind="verbrauch", category="tokens", amount=num(key, 1e12), unit=unit, ext_key=key_of(key)))
@@ -7795,6 +7965,8 @@ def st2_ki_store(con, user, ag, items):
         vals, meta, ext = st2_ki_rows(con, user, ag, it)
         if not vals:
             raise ApiError(400, "Bitte Tokens, Aufrufe (requests), Minuten oder Kosten angeben.")
+        for key in meta.get("drop") or ():
+            con.execute("UPDATE ledger SET deleted_at=?, deleted_by=? WHERE source='ki-log' AND ext_key=? AND deleted_at IS NULL", (now(), user["id"], key))
         for v in vals:
             if v["ext_key"]:
                 lid, new = ledger_upsert(con, v, user["id"])
@@ -7854,18 +8026,21 @@ def st2_game_session(con, user, data):
     test = 1 if data.get("test") in (True, 1, "1", "true") else 0
     legacy = "state" not in data  # aeltere Spiele (ohne state): Antwort genau wie bisher, die Sitzung wird trotzdem vermerkt
     res = {"ok": True, "skipped": True} if legacy else {"ok": True}
-    if seconds >= 5 and not test:
-        res = game_session(con, user, data)
     uid, t = user["id"], now()
     old = one(con, "SELECT * FROM game_sessions WHERE user_id=? AND session=?", (uid, session))
-    if not old and con.execute("SELECT COUNT(*) FROM game_sessions WHERE user_id=? AND day=?", (uid, t[:10])).fetchone()[0] >= ST2_SESSIONS_DAY:
+    start = old["started_at"] if old else r4_started(data, t) or (parse_ts(t) - timedelta(seconds=opened)).strftime("%Y-%m-%dT%H:%M:%SZ")  # <gw-runde4:started> echtes Startdatum
+    if not old and con.execute("SELECT COUNT(*) FROM game_sessions WHERE user_id=? AND day=? AND test=?", (uid, start[:10], test)).fetchone()[0] >= ST2_SESSIONS_DAY:
         return {"ok": True, "skipped": True}
+    if seconds >= 5 and not test:
+        book = dict(data, matches=max(as_int(data.get("matches") or 0), old["matches"] if old else 0))
+        if data.get("open_seconds") is not None or (old and old["open_seconds"] > old["seconds"]):  # eine verspaetete Meldung setzt auch die offene Zeit und die Partien nicht zurueck
+            book["open_seconds"] = max(opened, old["open_seconds"] if old else 0)
+        res = game_session(con, user, book, start)
     f = {"player": st2_clean(data.get("player"), 60), "build": st2_clean(data.get("build"), 80), "version": st2_clean(data.get("version"), 40),
          "platform": st2_clean(data.get("platform"), 24).lower(), "engine": st2_clean(data.get("engine"), 20).lower()}
     errors = max(0, min(as_int(data.get("errors") or 0), 100000))
     matches = max(0, min(as_int(data.get("matches") or 0), 999))
     if not old:
-        start = r4_started(data, t) or (parse_ts(t) - timedelta(seconds=opened)).strftime("%Y-%m-%dT%H:%M:%SZ")  # <gw-runde4:started> echtes Startdatum
         cur = con.execute("INSERT INTO game_sessions (session, user_id, player, build, version, platform, engine, day, started_at, last_at, ended_at, seconds, "
                           "open_seconds, matches, state, crashes, errors, beats, test) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,1,?)",
                           (session, uid, f["player"], f["build"], f["version"], f["platform"], f["engine"], start[:10], start, t,
@@ -7948,6 +8123,7 @@ def st2_kpi(con, user, admin, can_page):
                                      for r in sorted(tm["roles"], key=lambda r: -r["minutes"])[:4] if r["minutes"]]}
         k = st2_ki(con, user, admin, q)
         out["ki"] = {"tokens": k["total"]["tokens"], "requests": k["total"]["requests"], "minutes": k["total"]["minutes"], "value": k["total"]["value"],
+                     "agent_minutes": round(sum(a["minutes"] for a in k["agents"] if a["key"] != "-"), 1),
                      "top": [{"key": p["key"], "tokens": p["tokens"]} for p in k["providers"][:3]]}
     if out["stats"] or can_page("cockpit"):
         g = st2_game(con, user, admin, q)
@@ -8002,10 +8178,24 @@ def st2_csv(what, d):
         for s in d["recent_all"]:
             out.append(line([s["day"], s["started_at"], s["last_at"], s["seconds"], s["open_seconds"], s["state"], s["build"], s["version"], s["platform"],
                              s["engine"], s["crashes"], s["errors"], s["events"], s["player"], s["test"]]))
-    else:
-        out.append(line(["Nr", "Tag", "Kategorie", "Anbieter / Zweck", "Betrag", "Währung", "Wiederholung", "Bis", "Bemerkung", "Beleg", "Erfasst von"]))
-        for x in d["expenses"]:
-            out.append(line([x["id"], x["day"], x["category"], x["who"], "%.2f" % x["amount"], x["currency"], x["recurring"], x["until_day"], x["note"], x["ref"], x["created_name"]]))
+    elif what == "agenten":
+        out.append(line(["Entwickler", "Agent", "Minuten", "Einheit", "Menge"]))
+        for x in d["rows"]:
+            for i, (unit, n) in enumerate(list(x["usage"].items()) or [("", "")]):  # Minuten nur in der ersten Zeile: so laesst sich die Spalte summieren
+                out.append(line([x["developer"], x["agent"], "" if i else x["minutes"], unit, n]))
+    elif what == "eintraege":
+        out.append(line(["Nr", "Tag", "Art", "Wer", "Name", "Kategorie", "Minuten", "Minuten ohne Überschneidung", "Menge", "Einheit", "Quelle", "Bezug", "Bemerkung",
+                         "Beginn", "Ende", "Erfasst von", "Erfasst am", "Geändert von", "Geändert am"]))
+        for e in d["rows"]:
+            z = e["kind"] == "zeit"
+            out.append(line([e["id"], e["day"], e["kind"], e["actor"], e["who"], e["category"], e["minutes"] if z else "", round(e["net"], 2) if z else "",
+                             "" if z else e["amount"], e["unit"], e["source"], e["ref"], e["note"], e["started_at"], e["ended_at"], e["created_name"], e["created_at"],
+                             e["updated_name"], e["updated_at"]]))
+    else:  # jede Buchung eine Zeile: Wiederholungen aufgeloest, API-Kosten dabei – die Summe der Spalte ist die Summe der Seite
+        out.append(line(["Nr", "Tag", "Kategorie", "Anbieter / Zweck", "Betrag", "Währung", "Wiederholung", "Automatisch", "Bemerkung", "Beleg", "Erfasst von"]))
+        for x in d["items"]:
+            out.append(line([x["id"], x["day"], x["category"], x["who"], "%.2f" % x["amount"], x["currency"], x["recurring"], "ja" if x["auto"] else "", x["note"], x["ref"],
+                             x["created_name"]]))
     return "﻿" + "\r\n".join(out) + "\r\n"
 
 
@@ -8018,14 +8208,19 @@ def st2_export(con, user, admin, q):
     elif what == "spiel":
         d = st2_game(con, user, admin, q)
         full = st2_full(user, admin)
-        lo, hi = st2_range(q)
-        d["recent_all"] = [dict(s, player=(s["player"] or s["account"] or "") if (full or s["user_id"] == user["id"]) else "")
-                           for s in rows(con, "SELECT g.*, u.display_name AS account FROM game_sessions g LEFT JOIN users u ON u.id=g.user_id "
-                                              "WHERE g.day>=? AND g.day<=? ORDER BY g.last_at DESC LIMIT 20000", (lo, hi))]
+        d["recent_all"] = [dict(x, player=x["player"] or x["account"] or "") for x in st2_game_rows(con, q)[0] if full or x["user_id"] == user["id"]]
     elif what == "ausgaben":
-        d = st2_finance(con, user, admin, q)
+        d = st2_finance(con, user, admin, q)  # prueft das Recht
+        names = {u["id"]: u["display_name"] for u in rows(con, "SELECT id, display_name FROM users")}
+        d["items"] = sorted((dict(x, created_name=names.get(x["created_by"]) or "") for x in st2_expenses(con, *st2_range(q))), key=lambda x: (x["day"], x["id"]), reverse=True)
+    elif what == "agenten":
+        items = sec2_usage(con, team_usage(con, *st2_range(q)), user["id"], st2_full(user, admin))
+        d = {"rows": items if st2_fin(user, admin) else st2_hide_money(items)}
+    elif what == "eintraege":
+        f = str(q.get("filter") or "alle")
+        d = {"rows": [e for e in stats_data(con, user, admin, {"from": q.get("from"), "to": q.get("to"), "alle_eintraege": True})["entries"] if f in ("alle", e["kind"], e["actor"])]}
     else:
-        raise ApiError(400, "what: team, ki, spiel oder ausgaben.")
+        raise ApiError(400, "what: team, ki, spiel, ausgaben, agenten oder eintraege.")
     lo, hi = st2_range(q)
     name = "statistik-%s%s-%s.csv" % ((P.slug + "-") if P.slug != "main" else "", what, "gesamt" if lo == "0000-00-00" else lo + "_" + hi)
     return {"filename": name, "csv": st2_csv(what, d)}
@@ -8417,6 +8612,12 @@ def job_ref(data, admin):
     return ref
 
 
+def st2_play_week(con):
+    """Gespielt in den letzten 7 Tagen: dieselbe Zahl wie die Kennzahl «Spielzeit, 7 Tage»."""
+    ss = st2_game_rows(con, {"from": st2_day_shift(now()[:10], -6), "to": now()[:10]})[0]
+    return {"minutes": round(sum(x["seconds"] for x in ss) / 60), "players": len({(x["user_id"], x["player"] or x["account"] or "–") for x in ss})}
+
+
 def lagebild(con):  # <gw-sicherheit>
     """Lagebild fuer Menschen und den Chef-Agenten: offene Arbeit auf einen Blick."""
     one_val = lambda sql, a=(): con.execute(sql, a).fetchone()[0]
@@ -8439,8 +8640,7 @@ def lagebild(con):  # <gw-sicherheit>
         "build": one(con, "SELECT id, label, created_at FROM builds ORDER BY id DESC LIMIT 1"),
         "report": one(con, "SELECT id, title, created_at FROM notes WHERE kind='testbericht' ORDER BY id DESC LIMIT 1"),
         "polls_open": one_val("SELECT COUNT(*) FROM polls WHERE COALESCE(closed_at,'')=''"),
-        "play_week": {"minutes": round(one_val("SELECT COALESCE(SUM(minutes),0) FROM ledger WHERE source='spiel' AND deleted_at IS NULL AND ended_at>=?", (week,))),
-                      "players": one_val("SELECT COUNT(DISTINCT user_id) FROM ledger WHERE source='spiel' AND deleted_at IS NULL AND ended_at>=?", (week,))},
+        "play_week": st2_play_week(con),
     }
 
 
@@ -8568,7 +8768,7 @@ def sec2_usage(con, items, uid, admin):
     if admin:
         return items
     own = {r["id"] for r in rows(con, "SELECT id FROM agents WHERE owner_id=?", (uid,))}
-    return [r for r in items if r["user_id"] == uid or (r["agent_id"] is not None and r["agent_id"] in own)]
+    return [r for r in items if st2_mine(r, uid, own)]
 
 
 def sec2_feed_ok(con, user, a):

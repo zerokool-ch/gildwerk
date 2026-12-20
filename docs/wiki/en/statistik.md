@@ -34,11 +34,31 @@ The **Statistics** show how much effort a project has taken: time from people an
 
 - **Number bands** for effort, test builds and AI costs, plus a year grid (each day a small square).
 - **Expenses** and **AI usage** with the tabs "Usage" and "Subscriptions"; quotas show the remaining amount in large figures.
-- **AI usage per developer and agent (30 days)** – admins see all rows, everyone else only their own and their agents'.
+- **AI usage per developer and agent** in the selected period – admins see all rows, everyone else only their own and their agents'.
 - **Delegated to AI**: per person, how long AIs worked for them, and below, how long they spent writing to the AI
   («prompted yourself»). The **×** says how much more work the AI did. The numbers come from the tool
   [AI usage](werkzeug-ki-verbrauch) or from agent logs; the [Braingraph](braingraph) shows the same streams.
-- **Evidence**: all entries with filter, paging and **CSV export**.
+- **Evidence**: all entries with filter, paging and **CSV export**. The page shows the latest ones; the CSV file contains all of them.
+
+## The same figures everywhere
+
+Overview, tabs, [Cockpit](cockpit) and CSV files use the same calculation. For the same period you see the same value everywhere:
+
+- **Time**: if several things run at once for one person on the same day, the time counts once. The team time in the "Team & roles" tab is the
+  sum of "Developers" and "Members" on the overview.
+- **Expenses**: all amounts due, including recurring ones (e.g. subscriptions) and reported API costs.
+- **Play time**: for the whole project. You only see names and single sessions of other people if you may see all people.
+
+A click on a **key figure** in the cockpit opens the statistics with exactly that period; "Your time today" opens your own
+time of today.
+
+## Always up to date
+
+The figures refresh **by themselves every minute** while the page is open and visible. Next to the period you see how recent they
+are, for example "As of 14:05". A click on it reloads them right away.
+
+What you have already typed for the stopwatch stays. If you have a form open, a field selected or text marked, nothing changes under your hands. Instead the button
+**New figures – refresh** appears.
 
 Test rig runs are on their own page [Test rig](testrechner). For expenses of the
 category "ki" each provider has its icon in front of it (e.g. Claude, ChatGPT). Time spent reporting bugs and ideas appears under the

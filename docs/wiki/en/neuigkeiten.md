@@ -12,6 +12,14 @@ click **Updates** at the bottom of the sidebar (admins only). How to update is d
 > [!NOTE]
 > What has changed in **your game** is listed in the portal under [Changelog](changelog-uebergaben).
 
+## 1.2.5 – 20 December 2026 {#v1-2-5}
+
+- **New:** The [statistics](statistik#always-up-to-date) refresh by themselves every minute. The time next to the period shows how recent the figures are.
+- **Improved:** The **token value** in the statistics is now shown in your own currency; the original amount is shown in small print below it.
+- **Fixed:** Overview, tabs, cockpit and CSV files of the statistics now show the same values for the same period – for time, play time, expenses and AI.
+- **Fixed:** Everywhere, amounts are now visible only to admins and accounts with the extra right **Finance**.
+- **Fixed:** The yearly chart in the cockpit and the statistics no longer shows scrollbars when the whole year fits.
+
 ## 1.2.4 – 20 December 2026 {#v1-2-4}
 
 - **Improved:** The yearly chart in the cockpit and in the statistics now fills the whole space and is centred.

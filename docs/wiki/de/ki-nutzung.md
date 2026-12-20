@@ -14,9 +14,11 @@ Der Reiter **KI-Nutzung** der [Statistik](statistik) zählt, was die KIs im Proj
 - **KI-Arbeitszeit**: wie lange Agenten und KI-Werkzeuge gearbeitet haben.
 - **Promptzeit**: wie lange eine Person der KI Anweisungen geschrieben hat (Kategorie «prompten»). Zusammen mit der
   KI-Arbeitszeit ergibt das die Karte **An KI delegiert** in der [Statistik](statistik).
-- **Rechenwert**: was die Tokens zum Listenpreis gekostet hätten. Im Abo bezahlst du das nicht.
-- **Bezahlt für KI** (nur mit Recht «Finanzen»): Kosten mit Abrechnung **API** und KI-Ausgaben von Hand.
+- **Rechenwert**: was die Tokens zum Listenpreis gekostet hätten. Im Abo bezahlst du das nicht. Der Betrag steht in deiner
+  eigenen Währung.
+- **Bezahlt für KI** (nur mit Recht «Finanzen»): Kosten mit Abrechnung **API** und KI-Ausgaben von Hand, auch wiederkehrende.
 - **Kontingente der Abos**: wie viel vom 5-Stunden- und Wochenfenster noch übrig ist (Codex meldet das selbst).
+  Je Person zählt der neuste Stand; ein abgelaufenes Fenster ist als «abgelaufen» gekennzeichnet.
 
 ## So kommen die Zahlen ins Portal
 

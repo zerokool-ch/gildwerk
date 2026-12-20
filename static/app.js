@@ -143,8 +143,9 @@
     let res;
     try { res = await fetch('api/' + path, opts); }
     catch (e) { throw new Error('Der Server ist nicht erreichbar.'); }
-    let data = {};
-    try { data = await res.json(); } catch (e) { /* leer */ }
+    let data = {}, broken = false;
+    try { data = await res.json(); } catch (e) { broken = /json/.test(res.headers.get('Content-Type') || ''); }
+    if (res.ok && broken) throw new Error(T('Die Antwort des Servers war unvollständig. Bitte nochmals versuchen.'));
     if (!res.ok) {
       if (res.status === 404 && data.error === 'Projekt nicht gefunden.' && proj.cur !== 'main') { setProject('main'); return new Promise(() => {}); }
       if (res.status === 401 && state.user) { state.user = null; render(); }
@@ -2054,8 +2055,10 @@
       return loginView();
     }
     if (parts[0] === 'einladung') { toast(T('Du bist bereits angemeldet. Zum Einlösen bitte zuerst abmelden.'), true); parts = []; }
+    if (liveUser !== state.user.id) stReset();
     if (!people.loaded) await loadPeople();
     if (FX.uid !== state.user.id || FX.forCountry !== (state.user.country || '')) { FX.uid = state.user.id; FX.forCountry = state.user.country || ''; await fxLoad(); }
+    if (seq !== renderSeq || !state.user) return;  // inzwischen eine andere Seite geöffnet
     if (!state.user.country && !state.user.key_scope) setTimeout(countryAsk, 400);
     const main = h('main', { class: 'main' }, h('p', { class: 'loading' }, T('Lädt …')));
     clear($app).append(h('div', { class: 'layout' }, shell(parts.join('/')), h('div', { class: 'col' }, topbar(parts.join('/')), gwSubTabs(parts.join('/')), main)));
@@ -2069,7 +2072,7 @@
     const view = VIEWS[parts[0] || ''] || (async (m) => { clear(m).append(h('div', { class: 'empty' }, T('Diese Seite gibt es nicht.'))); });
     try { await view(main, parts.slice(1)); }
     catch (e) { if (seq === renderSeq && state.user) clear(main).append(h('div', { class: 'error' }, e.message)); }
-    window.scrollTo(0, 0);
+    if (seq === renderSeq) window.scrollTo(0, 0);
   }
 
   // ------------------------------------------------------------ Anmeldung und Einladung
@@ -4341,14 +4344,16 @@
 
   // ------------------------------------------------------------ Statistik-Bausteine: Zahlenband, Tagesfeld, Wochenkarte
   const calm = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  let stQuiet = false;  // true, während sich eine Seite still neu zeichnet (automatische Aktualisierung)
   function whenSeen(el, fn) {
+    if (stQuiet) { fn(); return; }
     if (calm() || !window.IntersectionObserver) { setTimeout(fn, 0); return; }
     const io = new IntersectionObserver((es) => { if (es.some((e) => e.isIntersecting)) { io.disconnect(); fn(); } }, { threshold: 0.25 });
     io.observe(el);
   }
   // Zahlenband: Kennzahlen zählen beim ersten Sichtkontakt hoch, darunter ein kleines Bild, das die Zahl belegt.
   function statsBand(stats) {
-    const band = h('div', { class: 'card sb' });
+    const band = h('div', { class: 'card sb' }), still = calm() || stQuiet;
     const runs = [];
     stats.forEach((st, i) => {
       const fmt = st.fmt || ((v) => nf(Math.round(v)));
@@ -4366,17 +4371,17 @@
           vis = h('div', { class: 'sb-vis sb-bars' + (st.visual.good ? ' good' : '') }, vals.map((v, j) => h('i', { class: st.visual.ink && st.visual.ink(v, j) ? 'ink' : '', style: '--h:' + Math.max(0.06, v / max).toFixed(3) + ';--j:' + (j / vals.length).toFixed(3) })));
         }
       }
-      band.append(h(st.href ? 'a' : 'div', { class: 'sb-stat' + (st.context ? ' ctx' : ''), href: st.href || null, tabindex: st.href ? null : st.context ? '0' : null },
+      band.append(h(st.href ? 'a' : 'div', { class: 'sb-stat' + (st.context ? ' ctx' : ''), href: st.href || null, onclick: st.onclick, tabindex: st.href ? null : st.context ? '0' : null },
         h('span', { class: 'sb-label' }, st.label),
         h('span', { class: 'sb-num ' + (st.cls || '') }, st.prefix ? h('small', {}, st.prefix) : null, live, st.suffix ? h('small', {}, st.suffix) : null),
-        h('span', { class: 'sb-cap' }, h('span', { class: 'sb-detail' }, st.detail || ''), st.context ? h('span', { class: 'sb-context' }, st.context) : null),
+        h('span', { class: 'sb-cap' }, h('span', { class: 'sb-detail' + (st.wrap ? ' sb-wrap' : '') }, st.detail || ''), st.context ? h('span', { class: 'sb-context' }, st.context) : null),
         vis || h('div', { class: 'sb-vis' })));
     });
     if (!stats.some((st) => st.visual && st.visual.values && st.visual.values.length)) band.classList.add('plain');
-    if (!calm()) runs.forEach((r) => { r.live.textContent = r.fmt(0); });
+    if (!still) runs.forEach((r) => { r.live.textContent = r.fmt(0); });
     whenSeen(band, () => {
       band.classList.add('in');
-      if (calm()) return;
+      if (still) return;
       const t0 = performance.now(), dur = 1500;
       const step = (now) => {
         let busy = false;
@@ -4457,7 +4462,7 @@
     // Feldgrösse an die Breite anpassen; reicht der Platz nicht, steht das Neuste (rechts) im Blick.
     // Gemessen wird der freie Platz (.sf-main), nicht das Raster selbst: das ist so breit wie sein Inhalt und würde nie wachsen.
     const room = scroller.parentNode;
-    const fit = () => { const w = room.clientWidth; if (!w) return; card.style.setProperty('--sf', Math.max(8, Math.min(24, Math.floor((w - 32) / cols) - 3)) + 'px'); scroller.scrollLeft = scroller.scrollWidth; };
+    const fit = () => { const w = room.clientWidth; if (!w) return; const sf = Math.floor((w - 32) / cols) - 3; card.classList.toggle('sf-passt', sf >= 8); card.style.setProperty('--sf', Math.max(8, Math.min(24, sf)) + 'px'); scroller.scrollLeft = scroller.scrollWidth; };
     if (window.ResizeObserver) new ResizeObserver(fit).observe(room); else setTimeout(fit, 0);
     return card;
   }
@@ -5862,16 +5867,22 @@
     if (state.user && document.visibilityState === 'visible' && Date.now() - stLastAct < 60000 && Date.now() - stLastBeat > 45000) stSendBeat(60);
   }, 15000);
   // Eigene Zeit von heute als laufende Uhr (Seitenleiste): eine fürs Portal, eine fürs Spiel. Der Server liefert Minuten und letzte Meldung.
-  let liveData = null, liveSkew = 0, liveProj = '';
+  let liveData = null, liveSkew = 0, liveProj = '', liveUser = 0;
+  // Anderes Konto im selben Browser: keine Zahlen und keine Filter des vorherigen übernehmen.
+  function stReset() {
+    liveUser = state.user ? state.user.id : 0; liveData = null;
+    stRange = 'alles'; stFilter = 'alle'; stView = 'main'; stUi.page = 0; stUi.timer = null;
+    Object.assign(st2, { role: '', user: '', provider: '', build: '', platform: '', test: false });
+  }
   const hms = (s) => { s = Math.max(0, Math.floor(s)); return Math.floor(s / 3600) + ':' + String(Math.floor(s / 60) % 60).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0'); };
   const liveVal = (p, k) => { const last = p[k + '_last'] ? Date.parse(p[k + '_last']) : 0, age = last ? (Date.now() + liveSkew - last) / 1000 : 1e9, on = age < (k === 'portal' ? 90 : 150); return { on, last, sec: (p[k] || 0) * 60 + (on ? Math.max(0, age) : 0) }; };
   const liveDot = (on) => h('i', { class: 'st-dot' + (on ? ' on' : '') });
   const liveRow = (label, v) => h('div', { class: 'small st-liverow', title: v.on ? T('läuft') : T('steht') }, liveDot(v.on), h('span', {}, label), h('span', { class: 'st-clock' + (v.on ? ' on' : '') }, hms(v.sec)));
-  async function liveSync() { if (!state.user) return; const p = proj.cur; try { const r = await api('GET', 'stats/live'); if (r && r.me) { liveData = r; liveProj = p; liveSkew = Date.parse(r.now) - Date.now(); } } catch (e) { /* die Uhr bleibt einfach stehen */ } }
+  async function liveSync() { if (!state.user) return; const p = proj.cur, u = state.user.id; try { const r = await api('GET', 'stats/live'); if (r && r.me && p === proj.cur && state.user && state.user.id === u) { liveData = r; liveProj = p; liveSkew = Date.parse(r.now) - Date.now(); } } catch (e) { /* die Uhr bleibt einfach stehen */ } }
   function liveBox() { const box = h('div', { class: 'online', id: 'livebox' }); if (!liveData || liveProj !== proj.cur) liveSync(); return box; }
   setInterval(() => {
     const box = document.getElementById('livebox');
-    if (box && liveData) add(clear(box), [h('div', { class: 'navlbl' }, T('Deine Zeit heute')),
+    if (box && liveData && liveProj === proj.cur) add(clear(box), [h('div', { class: 'navlbl' }, T('Deine Zeit heute')),
       liveRow(T('Portal'), (() => { const v = liveVal(liveData.me, 'portal'); if (Date.now() - stLastAct > 60000) { v.on = false; v.sec = (liveData.me.portal || 0) * 60; } return v; })()),
       liveRow(T('Spiel'), liveVal(liveData.me, 'spiel'))]);
   }, 1000);
@@ -5907,9 +5918,9 @@
   }
   const kiName = (who) => h('span', { class: 'kiname' }, kiIcon(who), h('span', {}, who));
   // Unterseite für Admins: wer gerade im Portal oder im Spiel ist, mit laufender Uhr je Konto.
-  async function statsLive(main, viewSeg) {
+  function statsLive(main, viewSeg, data) {
     const box = h('div', { class: 'card' });
-    let data = await api('GET', 'stats/live'), n = 0;
+    let n = 0, asking = false;
     const cell = (x, cls) => h('td', { class: 'st-td' + (cls ? ' ' + cls : '') }, x);
     const clock = (v) => h('span', { class: 'st-clock' + (v.on ? ' on' : '') }, liveDot(v.on), ' ', hms(v.sec), v.on ? h('span', { class: 'muted small' }, ' ' + T('läuft')) : null);
     const draw = () => {
@@ -5921,12 +5932,12 @@
           h('tbody', {}, list.map(({ u, p, g }) => { const last = Math.max(p.last, g.last); return h('tr', {}, cell(h('b', {}, u.name)), cell(clock(p)), cell(clock(g)), cell(hms(p.sec + g.sec), 'st-num'), cell(last ? new Date(last).toLocaleTimeString(k9Lang.locale, { hour: '2-digit', minute: '2-digit' }) : T('heute noch nicht'), 'muted')); })))),
         h('p', { class: 'muted small' }, T('Portal: läuft, solange sich im Portal etwas bewegt. Spiel: läuft, solange das Spiel regelmässig über game/session meldet. Der Tag wechselt um Mitternacht UTC. Gezählt wird je Projekt.')));
     };
-    clear(main).append(header(T('Statistik · Live'), T('Wer gerade im Portal oder im Spiel ist und wie viel Zeit heute zusammengekommen ist.'), viewSeg), box);
+    clear(main).append(header(T('Statistik · Live'), T('Wer gerade im Portal oder im Spiel ist und wie viel Zeit heute zusammengekommen ist.'), viewSeg), st2Tabs(''), box);
     draw();
     const t = setInterval(async () => {
       if (!box.isConnected) { clearInterval(t); return; }
       n++;
-      if (n % 10 === 0) { try { data = await api('GET', 'stats/live'); } catch (e) { /* nächster Versuch */ } }
+      if (n % 10 === 0 && !asking && document.visibilityState === 'visible') { asking = true; try { data = await api('GET', 'stats/live'); } catch (e) { /* nächster Versuch */ } asking = false; }
       if (box.isConnected) draw();
     }, 1000);
   }
@@ -5938,29 +5949,136 @@
     if (stRange.includes('..')) { const [a, b] = stRange.split('..'); return { from: a, to: b }; }
     return {};
   }
-  async function statsView(main) {
+  // <gw-statistik:aktuell> Seiten mit Zahlen halten sich selbst aktuell: Einmal je Minute (und beim Zurückkehren auf die Seite) fragt das
+  // Portal nur einen Prüfwert ab (stats/stamp). Hat er sich geändert, zeichnet sich die Seite still neu. Arbeitet gerade jemand darin
+  // (Formular offen, Feld angewählt, Tabelle aufgeklappt, Text markiert), bleibt alles stehen und der Knopf «Neue Zahlen» erscheint.
+  const stWatch = new Map();  // Seite -> { stamp, at, fresh, redraw }
+  const stUi = { page: 0, tabs: {}, info: {}, timer: null };  // überlebt das Neuzeichnen: Seite der Liste, Reiter in Karten, offene (i), Eingaben der Stoppuhr
+  let stAsking = false, stAsked = 0;
+  // Hat jemand etwas eingegeben, das noch nicht gespeichert ist? Verglichen wird mit dem Wert beim Anwählen; wieder Gelöschtes zählt nicht.
+  const stVal = (x) => (x.type === 'checkbox' ? String(x.checked) : x.value);
+  const stDirty = (el) => [...el.querySelectorAll('input, select, textarea')].some((x) => x._stOld !== undefined && x._stOld !== stVal(x));
+  const stBusy = (el) => {
+    const a = document.activeElement, sel = window.getSelection && window.getSelection();
+    return !!(document.querySelector('dialog[open]') || stDirty(el) || el.querySelector('.st-slot > *, details[open]')
+      || (a && el.contains(a) && a.matches('input, select, textarea, :focus-visible'))
+      || (sel && String(sel) && el.contains(sel.anchorNode)));
+  };
+  const stMark = (el) => {
+    const w = stWatch.get(el), b = el.querySelector('.st-stand');
+    if (!w || !b) return;
+    b.textContent = w.fresh ? T('Neue Zahlen – aktualisieren') : T('Stand ') + new Date(w.at).toLocaleTimeString(k9Lang.locale, { hour: '2-digit', minute: '2-digit' });
+    b.classList.toggle('primary', w.fresh); b.classList.toggle('ghost', !w.fresh);
+  };
+  const stStand = (main) => {
+    const b = btn('', () => {
+      const w = stWatch.get(main);
+      if (w && (!main.querySelector('.st-slot > *') || !stDirty(main.querySelector('.st-slot')) || confirm(T('Das offene Formular wird dabei geschlossen. Trotzdem neu laden?')))) w.redraw(true, true);
+    }, 'ghost small st-stand');
+    b.title = T('Die Zahlen aktualisieren sich jede Minute von selbst. Ein Klick lädt sie sofort neu.');
+    return b;
+  };
+  // Zurück zum Zeitraum und zu den Filtern der Zahlen, die gerade zu sehen sind.
+  function stBack(main) {
+    const ok = main._stOk;
+    stRange = ok.range; stView = ok.view; Object.assign(st2, ok.st2);
     const b = stBounds();
-    const d = await api('GET', 'stats' + (b.from ? '?from=' + b.from + '&to=' + b.to : ''));
-    const reload = () => statsView(main);
+    main.querySelectorAll('.st-range .st-date').forEach((x, i) => { x.value = (i ? b.to : b.from) || ''; });
+  }
+  // load holt die Daten, draw zeichnet sie (ohne await). Kommt eine ältere Antwort nach einer neueren an, wird sie verworfen.
+  async function stPage(main, load, draw, quiet, asked) {
+    const slot = main.querySelector('.st-slot');
+    if (!quiet && main._stOk && slot && stDirty(slot) && (stRange !== main._stOk.range || stView !== main._stOk.view)
+      && !confirm(T('Das offene Formular wird dabei geschlossen. Trotzdem neu laden?'))) { stBack(main); return; }
+    const id = main._st = (main._st || 0) + 1;
+    let d;
+    try { d = await load(); if (!d || !(d.stamp || d.users)) throw new Error(T('Die Antwort des Servers war unvollständig. Bitte nochmals versuchen.')); }
+    catch (e) {
+      if (main._st !== id) return;
+      const ok = main._stOk;
+      if (!ok) throw e;
+      if (quiet && !asked) return;
+      toast(e.message, true);
+      // Die alten Zahlen bleiben stehen – mit dem Zeitraum und den Filtern, zu denen sie gehören (auch für die CSV-Datei).
+      if (!quiet) { stBack(main); if (!main.querySelector('.st-slot > *')) { stQuiet = true; try { draw(ok.d, ok.again); } finally { stQuiet = false; } stMark(main); } }
+      return;
+    }
+    if (main._st !== id || !main.isConnected) return;
+    if (quiet && !asked && stBusy(main)) { const w = stWatch.get(main); if (w) { w.fresh = true; stMark(main); } return; }
+    const y = window.scrollY, again = (q, a) => stPage(main, load, draw, q === true, a === true);
+    stQuiet = !!quiet;
+    try { draw(d, again); } finally { stQuiet = false; }
+    if (!main._stOk) {
+      main.addEventListener('focusin', (e) => { const x = e.target; if (x.matches('input, select, textarea') && x._stOld === undefined) x._stOld = stVal(x); });
+      main.addEventListener('input', (e) => { if (e.target._stOld === undefined) e.target._stOld = null; });  // ohne Anwählen geändert (z. B. Autofill)
+    }
+    main._stOk = { d, again, range: stRange, view: stView, st2: Object.assign({}, st2) };
+    if (d.stamp) { stWatch.set(main, { stamp: d.stamp, at: Date.now(), fresh: false, redraw: again }); stMark(main); } else stWatch.delete(main);
+    if (quiet) window.scrollTo(0, y);
+  }
+  async function stCheck() {
+    stWatch.forEach((w, el) => { if (!el.isConnected) stWatch.delete(el); });
+    if (!stWatch.size || stAsking || !state.user || document.visibilityState !== 'visible') return;
+    stAsking = true; stAsked = Date.now();
+    const p = proj.cur;
+    try {
+      const r = await api('GET', 'stats/stamp');
+      if (p !== proj.cur) return;
+      for (const [el, w] of [...stWatch]) {
+        if (!el.isConnected || stWatch.get(el) !== w) continue;
+        if (r.stamp === w.stamp) { w.at = Date.now(); w.fresh = false; }
+        else if (stBusy(el)) w.fresh = true;
+        else await w.redraw(true);
+        stMark(el);
+      }
+    } catch (e) { /* nächster Versuch in einer Minute */ } finally { stAsking = false; }
+  }
+  setInterval(stCheck, 60000);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && Date.now() - stAsked > 20000) stCheck(); });
+  const stSetRange = (from, to, reload) => { if (!from.value || !to.value) return; const x = [from.value, to.value].sort(); stRange = x[0] + '..' + x[1]; reload(); };
+  // Tage für ein Diagramm: höchstens max, nie ausserhalb des gewählten Zeitraums, nie in der Zukunft.
+  const stDays = (map, max) => {
+    const b = stBounds(), t = new Date().toISOString().slice(0, 10), end = b.to && b.to < t ? b.to : t;
+    return lastDays(map, end, Math.max(1, Math.min(max, b.from ? Math.round((Date.parse(end) - Date.parse(b.from)) / 864e5) + 1 : max)));
+  };
+  const stEnd = () => { const b = stBounds(), t = new Date().toISOString().slice(0, 10); return b.to && b.to < t ? b.to : t; };
+  const stYearLabel = () => (stRange === 'alles' ? T('Erfasste Zeit · alle Beteiligten') : T('Erfasste Zeit · alle Beteiligten, nur gewählter Zeitraum'));
+  // Verbrauch als Text: Mengen mit Einheit, Beträge in der Währung der Person.
+  const stUsage = (usage) => {
+    const m = {}, out = [];
+    Object.entries(usage || {}).forEach(([u, n]) => { if (/^[A-Z]{3}\b/.test(u)) m[u.slice(0, 3)] = (m[u.slice(0, 3)] || 0) + n; else out.push(stNum(n) + ' ' + u); });
+    if (Object.keys(m).length) out.push(T('Rechenwert') + ' ' + fxText(m, stMoney, true));
+    return out.join(' · ') || '–';
+  };
+  const stUseTable = (list) => (list && list.length ? h('div', { class: 'st2-use' }, dataTable([T('Entwickler'), T('Agent'), T('Zeit'), T('Verbrauch')], list.map((x) => [x.developer, x.agent, stDur(x.minutes), stUsage(x.usage)])))
+    : h('p', { class: 'muted' }, T('Noch keine Meldungen von Agenten.')));
+  const stQuotaLabel = (q) => (q.label || q.who) + (q.person ? ' · ' + q.person : '');
+  const statsView = (main) => stPage(main, () => { const b = stBounds(); return isAdmin() && stView === 'live' ? api('GET', 'stats/live') : api('GET', 'stats' + (b.from ? '?from=' + b.from + '&to=' + b.to : '')); },
+    (d, reload) => statsDraw(main, d, reload));
+  function statsDraw(main, d, reload) {
+    const b = stBounds();
     const viewSeg = h('span', { class: 'seg' }, [['main', T('Auswertung')], ['live', T('Live')]].map(([k, l]) => btn(l, () => { stView = k; reload(); }, stView === k ? 'on' : '')));
-    if (d.admin && stView === 'live') return statsLive(main, viewSeg);
+    if (!d.time) return statsLive(main, viewSeg, d);
     const a = d.time.actors, sumAll = Object.values(a).reduce((x, y) => x + y, 0);
     const spendTotals = {}; d.spend.forEach((s) => { spendTotals[s.currency] = (spendTotals[s.currency] || 0) + s.amount; });
 
     // Zeitraum
     const from = h('input', { type: 'date', value: b.from || '', class: 'st-date', title: T('Von') }), to = h('input', { type: 'date', value: b.to || '', class: 'st-date', title: T('Bis') });
-    const setRange = () => { if (from.value && to.value) { stRange = from.value + '..' + to.value; reload(); } };
-    from.onchange = setRange; to.onchange = setRange;
+    from.onchange = to.onchange = () => stSetRange(from, to, reload);
     const rangeBar = h('div', { class: 'row st-range' },
       d.admin ? viewSeg : null,
       h('span', { class: 'seg' }, [['alles', T('Gesamt')], ['7', T('7 Tage')], ['30', T('30 Tage')], ['monat', T('Monat')]].map(([k, l]) => btn(l, () => { stRange = k; reload(); }, stRange === k ? 'on' : ''))),
-      from, to);
+      from, to, stStand(main));
 
     // Stoppuhr
     const tCat = select(ST_CATS.filter((c) => c !== 'spielen').map((c) => [c, stCat(c)]), d.timer ? d.timer.category : 'testen'), tNote = h('input', { placeholder: T('Woran? (freiwillig)'), maxlength: 200, value: d.timer ? d.timer.note : '' });
     const tAdj = h('input', { type: 'number', step: '1', value: '0', class: 'st-adj', title: T('Minuten dazu (+) oder weg (−), z. B. −10 für eine Pause') });
+    // Was bei der Stoppuhr schon eingetippt ist, bleibt beim Neuzeichnen stehen.
+    const tKey = d.timer ? d.timer.started_at : '';
+    if (stUi.timer && stUi.timer.key === tKey) { tCat.value = stUi.timer.cat; tNote.value = stUi.timer.note; tAdj.value = stUi.timer.adj; }
+    [tCat, tNote, tAdj].forEach((x) => x.addEventListener('input', () => { stUi.timer = { key: tKey, cat: tCat.value, note: tNote.value, adj: tAdj.value }; }));
     const clock = h('b', { class: 'st-bigclock' }, '');
-    const tick = () => { if (!document.body.contains(clock)) return; clock.textContent = hms((Date.now() - new Date(d.timer.started_at)) / 1000); setTimeout(tick, 1000); };
+    const tick = () => { if (!clock.isConnected) return; clock.textContent = hms((Date.now() - new Date(d.timer.started_at)) / 1000); setTimeout(tick, 1000); };
     const timerCard = h('div', { class: 'card stack' }, h('h2', {}, T('Stoppuhr')),
       h('p', { class: 'muted small csub' }, T('Die Zeit im Portal läuft von selbst mit, solange du darin arbeitest. Die Stoppuhr ist für Arbeit ausserhalb. Überschneidungen (auch mit der Spielzeit) zählen nur einmal.')),
       d.timer
@@ -5969,8 +6087,8 @@
             btn(T('Stoppen und eintragen'), async () => { if (await run(() => api('POST', 'stats/timer', { action: 'stop', note: tNote.value, adjust: Number(tAdj.value) || 0 }), T('Zeit eingetragen.'))) reload(); }, 'primary'),
             btn(T('Verwerfen'), async () => { if (confirm(T('Laufende Stoppuhr verwerfen?')) && await run(() => api('POST', 'stats/timer', { action: 'cancel' }))) reload(); }, 'ghost'))]
         : h('div', { class: 'row st-wrap st-end' }, field(T('Tätigkeit'), tCat), field(T('Notiz'), tNote),
-          btn(T('Starten'), async () => { if (await run(() => api('POST', 'stats/timer', { action: 'start', category: tCat.value, note: tNote.value }))) reload(); }, 'primary')));
-    if (d.timer) tick();
+          btn(T('Starten'), async () => { if (await run(() => api('POST', 'stats/timer', { action: 'start', category: tCat.value, note: tNote.value }))) { stUi.timer = null; reload(); } }, 'primary')));
+    if (d.timer) setTimeout(tick, 0);  // erst, wenn die Uhr auf der Seite steht
 
     // Eintrag von Hand (für alles)
     const entryForm = (e) => {
@@ -5978,7 +6096,8 @@
       const kind = select(kinds, e ? e.kind : 'zeit'), day = h('input', { type: 'date', value: e ? e.day : new Date().toISOString().slice(0, 10) });
       const actor = select(Object.entries(ST_ACTOR), e ? e.actor : 'entwickler'), who = h('input', { value: e ? e.who : '', maxlength: 60, placeholder: T('z. B. Name der KI, des Anbieters oder einer Person'), list: 'st-who' });
       const cat = h('input', { value: e ? e.category : '', maxlength: 40, placeholder: T('z. B. testen, assets, abo, ki'), list: 'st-cats' });
-      const hours = h('input', { type: 'number', step: '1', min: '0', value: e ? Math.floor(e.minutes / 60) : '', class: 'st-small' }), mins = h('input', { type: 'number', step: '1', min: '0', value: e ? Math.round(e.minutes % 60) : '', class: 'st-small' });
+      const whole = e ? Math.round(e.minutes) : 0;  // angezeigt in ganzen Minuten; unverändert bleibt die genaue Dauer stehen
+      const hours = h('input', { type: 'number', step: '1', min: '0', value: e ? Math.floor(whole / 60) : '', class: 'st-small' }), mins = h('input', { type: 'number', step: '1', min: '0', value: e ? whole % 60 : '', class: 'st-small' });
       const amount = h('input', { type: 'number', step: 'any', value: e ? e.amount : '' }), unit = h('input', { value: e ? e.unit : '', maxlength: 20, placeholder: T('Tokens, Credits, % Kontingent, CHF …'), list: 'st-units' });
       const ref = h('input', { value: e ? e.ref : '', maxlength: 200, placeholder: T('Beleg oder Link, z. B. #/bugs/99 oder Rechnungsnummer') }), note = h('input', { value: e ? e.note : '', maxlength: 1000 });
       const fTime = h('div', { class: 'row st-end' }, field(T('Stunden'), hours), field(T('Minuten'), mins));
@@ -5995,14 +6114,15 @@
         field(T('Kategorie'), cat), fTime, fAmount, field(T('Beleg / Bezug'), ref), field(T('Bemerkung'), note),
         h('div', { class: 'row' }, btn(T('Speichern'), async () => {
           const body = { kind: kind.value, day: day.value, category: cat.value, ref: ref.value, note: note.value };
-          if (kind.value === 'zeit') body.minutes = (Number(hours.value) || 0) * 60 + (Number(mins.value) || 0); else { body.amount = Number(amount.value) || 0; body.unit = unit.value; }
+          const typed = (Number(hours.value) || 0) * 60 + (Number(mins.value) || 0);
+          if (kind.value === 'zeit') { if (!e || e.kind !== 'zeit' || typed !== whole) body.minutes = typed; } else { body.amount = Number(amount.value) || 0; body.unit = unit.value; }
           if (d.admin) { body.actor = kind.value === 'zeit' ? actor.value : (actor.value === 'entwickler' || actor.value === 'mitarbeiter' ? 'ki' : actor.value); body.who = who.value; }
           if (await run(() => (e ? api('PATCH', 'stats/entries/' + e.id, body) : api('POST', 'stats/entries', body)), T('Gespeichert.'))) reload();
         }, 'primary'), btn(T('Abbrechen'), () => box.remove(), 'ghost'),
         e ? btn(T('Löschen'), async () => { if (confirm(T('Eintrag löschen? Er bleibt im Hintergrund mit Löschvermerk erhalten.')) && await run(() => api('DELETE', 'stats/entries/' + e.id))) reload(); }, 'ghost danger') : null));
       return box;
     };
-    const formSlot = h('div', {});
+    const formSlot = h('div', { class: 'st-slot' });
 
     // Einstellungen (Admins): welche Konten als KI-Agent zählen, Währung für Ausgaben.
     const setCard = () => {
@@ -6018,27 +6138,23 @@
 
     // Liste der Einträge mit Herkunft
     const value = (e) => e.kind === 'zeit' ? stDur(e.minutes) : stNum(e.amount) + ' ' + e.unit;
-    const mayEdit = (e) => d.admin || (state.user && e.user_id === state.user.id);
-    let shown = [], page = 0;
+    const mayEdit = (e) => d.admin || (e.kind === 'zeit' && state.user && e.user_id === state.user.id);
+    let shown = [];
     const PER = 15;
-    const csv = () => {
-      const q = (x) => { let t = String(x == null ? '' : x); if (/^[=+\-@\t\r]/.test(t) && !/^-?[0-9]+(\.[0-9]+)?$/.test(t)) t = "'" + t; return '"' + t.replace(/"/g, '""') + '"'; };  // <gw-sectest:csv> keine Tabellenformeln
-      const lines = [[T('Nr'), T('Tag'), T('Art'), T('Wer'), T('Name'), T('Kategorie'), T('Minuten'), T('Menge'), T('Einheit'), T('Quelle'), T('Bezug'), T('Bemerkung'), T('Beginn'), T('Ende'), T('Erfasst von'), T('Erfasst am'), T('Geändert von'), T('Geändert am')].map(q).join(';')]
-        .concat(shown.map((e) => [e.id, e.day, ST_KIND[e.kind], ST_ACTOR[e.actor] || e.actor, e.who, e.category, e.kind === 'zeit' ? e.minutes : '', e.kind === 'zeit' ? '' : e.amount, e.unit, ST_SOURCE[e.source] || e.source, e.ref, e.note, e.started_at, e.ended_at, e.created_name, e.created_at, e.updated_name, e.updated_at].map(q).join(';')));
-      const link = h('a', { href: URL.createObjectURL(new Blob(['﻿' + lines.join('\r\n')], { type: 'text/csv' })), download: 'statistik-' + (d.project && d.project !== 'main' ? d.project + '-' : '') + (d.from > '0' ? d.from + '_' + d.to : 'gesamt') + '.csv' });
-      document.body.append(link); link.click(); link.remove();
-    };
     // Die Liste zeichnet sich beim Filtern selbst neu. Wer einen Eintrag erfasst hat, steht im Hinweis beim Darüberfahren.
     const list = h('div', {});
     const cell = (x, cls) => h('td', { class: 'st-td' + (cls ? ' ' + cls : '') }, x);
     const drawList = () => {
-      shown = d.entries.filter((e) => stFilter === 'alle' || e.kind === stFilter || e.actor === stFilter);
+      shown = stFilter === 'alle' ? d.entries.slice(0, 2000) : d.entries.filter((e) => e.kind === stFilter || e.actor === stFilter);
+      const count = (d.entry_counts || {})[stFilter] || 0;  // alle im Zeitraum; geladen sind die neusten 2000 und je Filter mindestens 200
+      stUi.page = Math.max(0, Math.min(stUi.page, Math.ceil(shown.length / PER) - 1));
+      const page = stUi.page;
       clear(list).append(h('div', { class: 'card' },
         h('div', { class: 'row st-head st-wrap' }, h('h2', {}, T('Alle Einträge')),
-          h('span', { class: 'muted small' }, shown.length + T(' von ') + d.entry_count), h('span', { class: 'grow' }),
+          h('span', { class: 'muted small' }, nf(count) + T(' von ') + nf(d.entry_count)), h('span', { class: 'grow' }),
           h('span', { class: 'seg' }, [['alle', T('Alle')], ['zeit', T('Zeit')], ['verbrauch', T('Verbrauch')], ['ausgabe', T('Ausgaben')], ['entwickler', T('Entwickler')], ['mitarbeiter', T('Mitarbeiter')], ['agent', T('KI-Agenten')], ['ki', T('Weitere KI')]]
-            .filter(([k]) => d.admin || k !== 'ausgabe').map(([k, l]) => btn(l, () => { stFilter = k; page = 0; drawList(); }, stFilter === k ? 'on' : ''))),
-          btn(T('CSV'), csv, 'ghost small')),
+            .filter(([k]) => d.finance || k !== 'ausgabe').map(([k, l]) => btn(l, () => { stFilter = k; stUi.page = 0; drawList(); }, stFilter === k ? 'on' : ''))),
+          st2Csv('eintraege', { filter: stFilter })),
         shown.length ? h('div', { class: 'st-scroll' }, h('table', { class: 'list compact st-table st-entries' },
           h('thead', {}, h('tr', {}, [T('Tag'), T('Wert'), T('Wer'), T('Tätigkeit'), T('Quelle'), T('Bezug / Bemerkung'), ''].map((x) => h('th', { class: 'st-td' }, x)))),
           h('tbody', {}, shown.slice(page * PER, page * PER + PER).map((e) => {
@@ -6052,60 +6168,64 @@
           }))))
           : h('p', { class: 'muted' }, T('Noch keine Einträge in diesem Zeitraum.')),
         shown.length > PER ? h('div', { class: 'row st-pager' },
-          h('span', { class: 'muted small' }, (page * PER + 1) + '–' + Math.min(shown.length, page * PER + PER) + T(' von ') + shown.length + T(' · alle in der CSV-Datei')),
-          btn(T('‹ Neuere'), () => { if (page > 0) { page--; drawList(); } }, 'ghost small'), btn(T('Ältere ›'), () => { if ((page + 1) * PER < shown.length) { page++; drawList(); } }, 'ghost small')) : null));
+          h('span', { class: 'muted small' }, (page * PER + 1) + '–' + Math.min(shown.length, page * PER + PER) + T(' von ') + nf(count) + T(' · alle in der CSV-Datei')),
+          btn(T('‹ Neuere'), () => { if (page > 0) { stUi.page--; drawList(); } }, 'ghost small'), btn(T('Ältere ›'), () => { if ((page + 1) * PER < shown.length) { stUi.page++; drawList(); } }, 'ghost small')) : null));
     };
     drawList();
 
-    const g = d.game, cKeys = Object.keys(g.counters || {});
-    const today = new Date().toISOString().slice(0, 10);
+    // Spielzeit, Spieler und Builds wie im Reiter «Spiel», KI wie im Reiter «KI-Nutzung», Ausgaben wie im Reiter «Ausgaben».
+    const g = d.game, cKeys = Object.keys(g.counters || {}), play = d.play, pt = play.total, ki = d.ki;
+    const playN = (x) => nf(x.sessions) + (play.source === 'matches' ? (x.sessions === 1 ? T(' Partie') : T(' Partien')) : x.sessions === 1 ? T(' Sitzung') : T(' Sitzungen'));
+    const played = play.builds.filter((x) => x.key !== '–'), lastBuild = played.slice().sort((x, y) => (x.last_at < y.last_at ? 1 : -1))[0];
+    // Geld-Kachel: gross die eigene Währung (Kürzel klein davor), fremde Originalbeträge in der Zeile darunter.
+    const moneyCell = (label, m, detail) => {
+      const cur = Object.keys(m), known = cur.every((c) => fxConv(m[c], c) !== null);
+      const orig = cur.some((c) => c !== FX.currency) && known ? cur.map((c) => c + ' ' + stMoney(m[c])).join(' + ') : '';
+      return Object.assign({ label, cls: 'sb-geld', wrap: true, detail: detail(orig) }, known ? { value: fxSum(m), fmt: stMoney, prefix: FX.currency + ' ' } : { text: fxText(m, stMoney, true) });
+    };
     const runUp = (keys) => { let t = 0; return d.time.days.slice(-30).map((r) => (t += keys.reduce((s, k) => s + (r[k] || 0), 0))); };
     const band = [
       { label: T('Entwickler'), value: a.entwickler || 0, fmt: stDur, detail: T('erfasste Zeit'), visual: { kind: 'trend', values: runUp(['entwickler']) } },
       { label: T('Mitarbeiter'), value: a.mitarbeiter || 0, fmt: stDur, detail: T('erfasst und gespielt'), visual: { kind: 'trend', values: runUp(['mitarbeiter']) } },
       { label: T('KI-Agenten'), value: a.agent || 0, fmt: stDur, detail: T('aktive Arbeitszeit'), context: T('aus Protokollen und Konten der Agenten'), visual: { kind: 'trend', values: runUp(['agent']) } },
       { label: T('Weitere KI'), value: a.ki || 0, fmt: stDur, detail: T('von Hand oder per Import erfasst'), visual: { kind: 'trend', values: runUp(['ki']) } },
-      { label: T('Gespielt'), value: g.match_seconds / 60, fmt: stDur, detail: nf(g.matches) + (g.matches === 1 ? T(' Partie') : T(' Partien')), context: g.open_minutes ? T('Spielzeit gemeldet ') + stDur(g.open_minutes) : null, visual: { kind: 'bars', values: g.builds.map((x) => x.seconds) } },
+      { label: T('Gespielt'), value: pt.seconds / 60, fmt: stDur, detail: playN(pt), visual: { kind: 'bars', values: play.builds.map((x) => x.seconds) } },
     ];
-    if (d.admin) {
-      const cur = Object.entries(spendTotals).sort((x, y) => y[1] - x[1]);
-      band.push(cur.length ? { label: T('Ausgaben'), value: fxSum(spendTotals), fmt: stMoney, prefix: FX.currency + ' ', detail: cur.some(([c]) => c !== FX.currency) ? fxText(spendTotals, stMoney) : T('Assets, KI, Software'), visual: { kind: 'bars', values: d.spend.map((s) => s.amount) } }
+    if (d.finance) {
+      const n = d.spend.reduce((t, x) => t + x.entries, 0);
+      band.push(n ? Object.assign(moneyCell(T('Ausgaben'), spendTotals, (orig) => orig || nf(n) + (n === 1 ? T(' Buchung') : T(' Buchungen'))), { visual: { kind: 'bars', values: d.spend.map((x) => fxConv(x.amount, x.currency) ?? x.amount) } })
         : { label: T('Ausgaben'), text: '–', detail: T('noch nichts erfasst') });
     }
     const minMap = Object.fromEntries(d.time.days.map((r) => [r.day, Math.round((r.entwickler || 0) + (r.mitarbeiter || 0) + (r.agent || 0) + (r.ki || 0))]));
     const gameBand = [
       { label: T('Partien'), value: g.matches, detail: nf(g.with_stats) + T(' mit Zählern'), visual: { kind: 'bars', values: g.builds.map((x) => x.matches) } },
-      { label: T('Gespielt'), value: g.match_seconds / 60, fmt: stDur, detail: g.open_minutes ? T('Spielzeit gemeldet ') + stDur(g.open_minutes) : T('Partiedauer'), visual: { kind: 'bars', values: g.builds.map((x) => x.seconds) } },
-      { label: T('Spieler'), value: g.players.length, detail: g.players.slice(0, 3).map((x) => x.name || T('unbekannt')).join(' · ') || T('noch keine'), visual: { kind: 'bars', values: g.players.map((x) => x.seconds) } },
-      { label: T('Builds gespielt'), value: g.builds.length, detail: g.builds.length ? T('zuletzt ') + (g.builds[0].name || T('unbekannt')) : T('noch keiner') },
+      { label: T('Spielzeit'), value: pt.seconds / 60, fmt: stDur, detail: playN(pt), visual: { kind: 'bars', values: play.builds.map((x) => x.seconds) } },
+      { label: T('Spieler'), value: pt.players, detail: !pt.players ? T('noch keine') : d.limited ? T('Tester und Spieler') : play.players.slice(0, 3).map((x) => x.key).join(' · '), visual: { kind: 'bars', values: play.players.map((x) => x.seconds) } },
+      { label: T('Builds gespielt'), value: played.length, detail: lastBuild ? T('zuletzt ') + lastBuild.key : T('noch keiner') },
     ].concat(cKeys.slice(0, 4).map((k) => ({ label: stCounter(k), value: g.counters[k], detail: T('Summe aus data.stats') })));
 
     // KI und Kosten: Tokens je Anbieterfamilie, Rechenwert, bezahlte Beträge und Kontingente (Rest gross, Verbrauch klein).
-    const use = (test) => d.usage.filter(test), sumOf = (l) => l.reduce((t, u) => t + u.amount, 0);
-    const tok = use((u) => /^tokens/i.test(u.unit)), worth = use((u) => /^(USD|EUR|CHF)\b/.test(u.unit)), quota = use((u) => u.unit.startsWith('%'));
-    const big = (v) => (v >= 1e9 ? nf(v / 1e9, 2) + T(' Mrd.') : v >= 1e6 ? nf(v / 1e6, 1) + T(' Mio.') : nf(v));
-    const fam = {}; tok.forEach((u) => { const k = kiKind(u.who); fam[k] = (fam[k] || 0) + u.amount; });
-    const qLeft = (u) => Math.max(0, Math.min(100, 100 - u.amount)), qUntil = (u) => (u.who.split(' bis ')[1] ? T(' · bis ') + dayLabel(u.who.split(' bis ')[1]) : '');
-    const qCell = (label, u) => ({ label, value: qLeft(u), suffix: T(' % übrig'), cls: qLeft(u) < 15 ? 'bad' : '', detail: stNum(u.amount) + T(' % verbraucht') + qUntil(u), visual: { kind: 'bars', good: qLeft(u) >= 15, values: Array.from({ length: 20 }, () => 1), ink: (v, j) => j < Math.round(qLeft(u) / 5) } });
-    // Je Anbieter und Zeitfenster nur der neuste Stand. Schreibweise im Feld «Name»: «Anbieter · Fenster bis JJJJ-MM-TT».
-    const quotaNow = () => { const m = {}; quota.forEach((u) => { const k = u.who.split(' bis ')[0], until = u.who.split(' bis ')[1] || ''; if (!m[k] || until > m[k].until || (until === m[k].until && u.amount > m[k].u.amount)) m[k] = { u, until, label: k }; }); return Object.values(m).sort((x, y) => (x.label < y.label ? -1 : 1)); };
+    const famName = (k) => KI_FAMILY[k === 'andere' ? 'ki' : k] || k, quotas = ki.quotas || [], current = quotas.filter((q) => !q.expired);
+    const qLeft = (q) => Math.max(0, Math.min(100, 100 - q.percent)), qUntil = (q) => (q.until ? (q.expired ? T(' · abgelaufen am ') : T(' · bis ')) + dayLabel(q.until) : '');
+    const qCell = (q) => ({ label: T('Kontingent ') + stQuotaLabel(q), value: qLeft(q), suffix: T(' % übrig'), cls: qLeft(q) < 15 ? 'bad' : '', detail: stNum(q.percent) + T(' % verbraucht') + qUntil(q), visual: { kind: 'bars', good: qLeft(q) >= 15, values: Array.from({ length: 20 }, () => 1), ink: (v, j) => j < Math.round(qLeft(q) / 5) } });
     const kiBand = [
-      { label: T('Tokens'), value: sumOf(tok), fmt: big, detail: tok.length ? Object.entries(fam).sort((x, y) => y[1] - x[1]).slice(0, 3).map(([k, v]) => KI_FAMILY[k] + ' ' + big(v)).join(' · ') : T('noch nichts erfasst'), visual: { kind: 'bars', values: tok.map((u) => u.amount) } },
-      { label: T('Rechenwert der Tokens'), value: sumOf(worth), prefix: (worth[0] ? worth[0].unit : 'USD') + ' ', detail: T('zum Listenpreis · nicht unbedingt bezahlt') },
-    ].concat(quotaNow().length ? quotaNow().slice(0, 3).map(({ u, label }) => qCell(T('Kontingent ') + label, u)) : [{ label: T('Kontingent'), text: '–', detail: T('noch nicht erfasst') }]);
+      { label: T('Tokens'), value: ki.total.tokens, fmt: st2Big, detail: ki.providers.filter((x) => x.tokens).slice(0, 3).map((x) => famName(x.key) + ' ' + st2Big(x.tokens)).join(' · ') || T('noch nichts erfasst'), visual: { kind: 'bars', values: ki.providers.map((x) => x.tokens) } },
+    ].concat(d.finance ? [moneyCell(T('Rechenwert der Tokens'), ki.total.value || {}, (orig) => (orig ? orig + ' ' : '') + T('zum Listenpreis · nicht unbedingt bezahlt')),
+      moneyCell(T('Bezahlt für KI'), ki.paid || {}, (orig) => orig || T('Ausgaben der Kategorie «ki»'))] : [],
+    current.length ? current.slice(0, 3).map(qCell) : [{ label: T('Kontingent'), text: '–', detail: quotas.length ? T('kein aktueller Stand') : T('noch nicht erfasst') }]);
     // Karten mit Reitern: nur der Inhalt der Karte wechselt, die Seite bleibt stehen.
     const tabCard = (title, tabs) => {
-      let cur = 0;
+      let cur = Math.max(0, tabs.findIndex(([l]) => l === stUi.tabs[title]));
       const seg = h('span', { class: 'seg' }), body = h('div', { class: 'st-tabbody' });
-      const draw = () => { clear(seg).append(...tabs.map(([l], i) => btn(l, () => { cur = i; draw(); }, i === cur ? 'on' : ''))); clear(body).append(tabs[cur][1]()); };
+      const draw = () => { clear(seg).append(...tabs.map(([l], i) => btn(l, () => { cur = i; stUi.tabs[title] = l; draw(); }, i === cur ? 'on' : ''))); clear(body).append(tabs[cur][1]()); };
       draw();
       return h('div', { class: 'card' }, h('div', { class: 'row st-head st-wrap' }, h('h2', {}, title), h('span', { class: 'grow' }), seg), body);
     };
     const none = (t) => h('p', { class: 'muted' }, t);
-    const usageTab = () => { const gr = {}; d.usage.filter((x) => !x.unit.startsWith('%')).forEach((x) => { const who = x.who.split(' · ')[0], k = who + '|' + x.unit; (gr[k] = gr[k] || { who, unit: x.unit, amount: 0 }).amount += x.amount; }); const u = Object.values(gr); return u.length ? dataTable([T('KI'), T('Einheit'), T('Menge')], u.map((x) => [kiName(x.who), x.unit, stNum(x.amount)])) : none(T('Noch kein Verbrauch erfasst.')); };
-    const quotaTab = () => (quota.length ? h('div', {}, quotaNow().map(({ u, label }) => h('div', { class: 'st-quota' },
-      h('div', { class: 'row st-head' }, h('b', {}, kiName(label)), h('span', { class: 'muted small' }, stNum(u.amount) + T(' % verbraucht') + qUntil(u)), h('span', { class: 'grow' }), h('b', {}, stNum(qLeft(u)) + T(' % übrig'))),
-      h('div', { class: 'st-qbar' }, h('div', { class: 'st-qfill' + (qLeft(u) < 15 ? ' low' : ''), style: 'width:' + qLeft(u) + '%' })))),
+    const usageTab = () => { const gr = {}; d.usage.filter((x) => !x.unit.startsWith('%')).forEach((x) => { const who = x.who.split(' · ')[0], k = who + '|' + x.unit; (gr[k] = gr[k] || { who, unit: x.unit, amount: 0 }).amount += x.amount; }); const u = Object.values(gr); return u.length ? dataTable([T('KI'), T('Einheit'), T('Menge')], u.map((x) => [kiName(x.who), x.unit, /^[A-Z]{3}\b/.test(x.unit) ? fxText({ [x.unit.slice(0, 3)]: x.amount }, stMoney) : stNum(x.amount)])) : none(T('Noch kein Verbrauch erfasst.')); };
+    const quotaTab = () => (quotas.length ? h('div', {}, quotas.map((q) => h('div', { class: 'st-quota' },
+      h('div', { class: 'row st-head' }, h('b', {}, kiName(stQuotaLabel(q))), h('span', { class: 'muted small' }, stNum(q.percent) + T(' % verbraucht') + qUntil(q)), h('span', { class: 'grow' }), h('b', {}, q.expired ? '–' : stNum(qLeft(q)) + T(' % übrig'))),
+      q.expired ? null : h('div', { class: 'st-qbar' }, h('div', { class: 'st-qfill' + (qLeft(q) < 15 ? ' low' : ''), style: 'width:' + qLeft(q) + '%' })))),
       h('p', { class: 'muted small' }, T('Stand, wie ihn ein Werkzeug oder jemand zuletzt eingetragen hat. Das Portal fragt die Kontingente nicht selbst ab.'))) : none(T('Noch kein Stand erfasst.')));
     const sw = d.spend_who || [], spendCats = [...new Set(sw.map((x) => x.category))];
     const money = (list2) => { const t = {}; list2.forEach((x) => { t[x.currency] = (t[x.currency] || 0) + x.amount; }); return fxText(t, stMoney); };
@@ -6114,15 +6234,10 @@
       hbars(d.spend.map((x) => ({ label: stCat(x.category), sub: fxText({ [x.currency]: x.amount }, stMoney) + ' · ' + entriesTxt(x.entries), n: fxConv(x.amount, x.currency) ?? x.amount })), stMoney, '')) : none(T('Noch keine Ausgaben erfasst.')));
     const spendCat = (k) => { const list2 = sw.filter((x) => x.category === k); return h('div', {}, h('div', { class: 'st-money' }, money(list2)), h('div', { class: 'muted small st-moneysub' }, T('Wer oder was die Kosten verursacht hat')),
       hbars(list2.map((x) => ({ label: x.who || T('ohne Angabe'), icon: k === 'ki' && x.who ? kiIcon(x.who) : null, sub: fxText({ [x.currency]: x.amount }, stMoney) + ' · ' + entriesTxt(x.entries), n: fxConv(x.amount, x.currency) ?? x.amount })), stMoney, '')); };
-    if (d.admin) {  // gross nur die eigene Währung, fremde Originalbeträge klein darunter (sonst läuft die Zahl ins Nachbarfeld)
-      const paid = {}; sw.filter((x) => x.category === 'ki').forEach((x) => { paid[x.currency] = (paid[x.currency] || 0) + x.amount; });
-      const full = fxText(paid, stMoney), brief = fxText(paid, stMoney, true);
-      kiBand.splice(2, 0, { label: T('Bezahlt für KI'), text: brief, cls: st2Multi(paid), detail: full === brief ? T('Ausgaben der Kategorie «ki»') : full.slice(brief.split(' · ')[0].length).trim().replace(/^\((.*?)\)/, '$1'), context: full === brief ? null : T('Ausgaben der Kategorie «ki»') });
-    }
     // Je Abschnitt ein (i), das die Rechnung offenlegt.
     const infoHead = (title, lines) => {
-      const box = h('div', { class: 'card st-info', style: 'display:none' }, h('ul', { class: 'small' }, lines.map((l) => h('li', {}, h('b', {}, l[0] + ': '), l[1]))));
-      const ib = btn('i', () => { box.style.display = box.style.display === 'none' ? '' : 'none'; }, 'ghost small st-ibtn');
+      const box = h('div', { class: 'card st-info', style: stUi.info[title] ? '' : 'display:none' }, h('ul', { class: 'small' }, lines.map((l) => h('li', {}, h('b', {}, l[0] + ': '), l[1]))));
+      const ib = btn('i', () => { stUi.info[title] = !stUi.info[title]; box.style.display = stUi.info[title] ? '' : 'none'; }, 'ghost small st-ibtn');
       ib.title = T('Wie wird das berechnet?');
       return h('div', {}, h('h2', { class: 'dv-h' }, title, ib), box);
     };
@@ -6130,18 +6245,18 @@
       [T('Entwickler und Mitarbeiter'), T('Das Portal zählt jede Minute, in der sich Maus, Tasten oder Scrollrad bewegen. Dazu kommen Stoppuhr, Einträge von Hand und bei Mitarbeitern die Spielzeit.')],
       [T('KI-Agenten'), T('Zeit der Konten, die unter «Einstellungen der Statistik» als Agent gelten, und Einträge aus Protokollen der Agenten (Import).')],
       [T('Überschneidungen'), T('Läuft bei einer Person mehreres gleichzeitig (z. B. Portal und Stoppuhr), zählt die Zeit nur einmal.')],
-      [T('Gespielt'), T('Dauer der Partien, wie sie das Spiel am Ende jeder Partie meldet.')],
-      [T('Ausgaben'), T('Summe aller Einträge der Art «Ausgabe» im gewählten Zeitraum. Nur für Admins sichtbar.')],
+      [T('Gespielt'), T('Spielzeit, wie das Spiel sie meldet (game/session); aus der Zeit davor gebuchte Spielzeit oder die Dauer der Partien. Dieselbe Zahl steht im Reiter «Spiel».')],
+      [T('Ausgaben'), T('Alle fälligen Beträge im gewählten Zeitraum: einmalige, wiederkehrende und automatisch gemeldete API-Kosten. Dieselbe Zahl steht im Reiter «Ausgaben». Sichtbar für Admins und Konten mit dem Zusatzrecht «Finanzen».')],
       [T('Projekt'), T('Alle Zahlen gelten für das gewählte Projekt; auch die Zeit im Portal wird dem Projekt zugerechnet, in dem du gerade arbeitest.')],
       [T('Nachprüfen'), T('Jede Zahl setzt sich aus den Einträgen unter «Nachweis» zusammen; dort steht je Eintrag Quelle, Bemerkung und wer ihn erfasst hat.')]];
     const INFO_GAME = [
-      [T('Partien und Spielzeit'), T('Das Spiel meldet jede beendete Partie mit Dauer, Build und Spielern ans Portal (matches).')],
-      [T('Spielzeit gemeldet'), T('Das Spiel meldet regelmässig und beim Beenden, wie lange gespielt wurde (game/session) – auch ohne Partie.')],
+      [T('Partien'), T('Das Spiel meldet jede beendete Partie mit Dauer, Build und Spielern ans Portal (matches).')],
+      [T('Spielzeit'), T('Das Spiel meldet regelmässig und beim Beenden, wie lange gespielt wurde (game/session) – auch ohne Partie.')],
       [T('Zähler'), T('Zahlen, die das Spiel je Partie unter data.stats mitschickt (z. B. gebaut, verloren), werden über den Zeitraum zusammengezählt.')]];
     const INFO_KI = [
       [T('Tokens'), T('Einträge der Art «Verbrauch» mit der Einheit «Tokens …», von Hand oder per Import (z. B. aus den Protokollen der Agenten). Aufgeteilt nach Anbieter.')],
       [T('Rechenwert der Tokens'), T('Verbrauchs-Einträge mit einer Währung als Einheit: was die Tokens zum Listenpreis gekostet hätten. Im Abo nicht unbedingt bezahlt.')],
-      [T('Bezahlt für KI'), T('Summe der Ausgaben-Einträge der Kategorie «ki»: Abo-Preise, Zusatzverbrauch, API-Rechnungen. Abos müssen von Hand oder per Import erfasst werden.')],
+      [T('Bezahlt für KI'), T('Alle fälligen Ausgaben der Kategorie «ki»: Abo-Preise (auch wiederkehrende), Zusatzverbrauch und automatisch gemeldete API-Kosten. Abos müssen einmal von Hand oder per Import erfasst werden.')],
       [T('Kontingent'), T('Wie viel vom Abo im laufenden Fenster noch übrig ist (gross) und wie viel verbraucht ist (klein). Erfasst als Verbrauch mit Einheit «% Kontingent» und Name «Anbieter · Fenster bis JJJJ-MM-TT». Kein Live-Wert.')]];
     // An KI delegiert: wer wie lange KIs Anweisungen geschrieben hat und wie lange die KIs daraufhin gearbeitet haben
     function delegCard(list) {
@@ -6157,10 +6272,10 @@
         { head: [T('Wer'), T('KI'), T('KI-Arbeit'), T('Selbst gepromptet')],
           rows: [].concat(...list.map((p) => p.kis.map((k, i) => [p.name, k.label, stDur(k.minutes), i ? '' : stDur(p.prompt_min)]))) }));
     }
-    clear(main).append(header(T('Statistik'), T('Wer wie viel Zeit investiert hat, wie lange gespielt wurde, was die KIs verbraucht haben und was das Projekt gekostet hat.'), rangeBar),
+    clear(main).append(header(T('Statistik'), T('Wer wie viel Zeit investiert hat, wie lange gespielt wurde, was die KIs verbraucht haben und was das Projekt gekostet hat.'), rangeBar), st2Tabs(''),
       infoHead(T('Aufwand in Zahlen'), INFO_TIME),
       statsBand(band),
-      streakField({ days: lastDays(minMap, today, 364), label: T('Erfasste Zeit · alle Beteiligten'), unit: T('Minute'), units: T('Minuten') }),
+      streakField({ days: lastDays(minMap, stEnd(), 364), label: stYearLabel(), unit: T('Minute'), units: T('Minuten') }),
       infoHead(T('Test-Builds'), INFO_GAME),
       statsBand(gameBand),
       infoHead(T('KI und Kosten'), INFO_KI),
@@ -6181,12 +6296,14 @@
           hbars(d.time.categories.map((x) => ({ label: stCat(x.category), n: x.minutes })), stDur, T('Noch keine Zeit erfasst.')),
           { head: [T('Tag'), T('Entwickler'), T('Mitarbeiter'), T('KI-Agenten'), T('Weitere KI')], rows: d.time.days.slice(-60).reverse().map((r) => [dayLabel(r.day, true), stDur(r.entwickler), stDur(r.mitarbeiter), stDur(r.agent), stDur(r.ki)]) })),
       h('div', { class: 'grid gh' },
-        chartCard(T('Gespielt'), T('Partiedauer, wie sie das Spiel am Ende jeder Partie meldet'),
-          h('div', {}, h('h3', { class: 'mini' }, T('Je Build')), hbars(g.builds.map((x) => ({ label: x.name || T('unbekannt'), sub: x.matches + T(' Partien'), n: x.seconds / 60 })), stDur, T('Noch keine Partien gemeldet.')),
-            h('h3', { class: 'mini' }, T('Je Spieler')), hbars(g.players.map((x) => ({ label: x.name || T('unbekannt'), sub: x.matches + T(' Partien'), n: x.seconds / 60 })), stDur, T('Noch keine Partien gemeldet.'))),
-          { head: [T('Spieler'), T('Partien'), T('Zeit')], rows: g.players.map((x) => [x.name || T('unbekannt'), nf(x.matches), stDur(x.seconds / 60)]) }),
-        d.admin ? tabCard(T('Ausgaben'), [[T('Übersicht'), spendTotal]].concat(spendCats.map((k) => [stCat(k), () => spendCat(k)]))) : tabCard(T('KI-Verbrauch'), [[T('Verbrauch'), usageTab], [T('Abos'), quotaTab]])),
-      d.admin ? h('div', { class: 'st-gap' }, tabCard(T('KI-Verbrauch'), [[T('Verbrauch'), usageTab], [T('Abos'), quotaTab]])) : '',
+        chartCard(T('Gespielt'), T('Spielzeit, wie das Spiel sie meldet'),
+          h('div', {}, h('h3', { class: 'mini' }, T('Je Build')), hbars(play.builds.map((x) => ({ label: x.key, sub: playN(x), n: x.seconds / 60 })), stDur, T('Noch keine Daten.')),
+            h('h3', { class: 'mini' }, d.limited ? T('Deine Sitzungen') : T('Je Spieler')), hbars(play.players.map((x) => ({ label: x.key, sub: playN(x), n: x.seconds / 60 })), stDur, T('Noch keine Daten.'))),
+          { head: [T('Spieler'), play.source === 'matches' ? T('Partien') : T('Sitzungen'), T('Zeit')], rows: play.players.map((x) => [x.key, nf(x.sessions), stDur(x.seconds / 60)]) }),
+        d.finance ? tabCard(T('Ausgaben'), [[T('Übersicht'), spendTotal]].concat(spendCats.map((k) => [stCat(k), () => spendCat(k)]))) : tabCard(T('KI-Verbrauch'), [[T('Verbrauch'), usageTab], [T('Abos'), quotaTab]])),
+      d.finance ? h('div', { class: 'st-gap' }, tabCard(T('KI-Verbrauch'), [[T('Verbrauch'), usageTab], [T('Abos'), quotaTab]])) : '',
+      h('div', { class: 'st-gap' }, h('div', { class: 'card' }, h('h2', {}, T('KI-Verbrauch je Entwickler und Agent')),
+        h('p', { class: 'muted small csub' }, T('Im gewählten Zeitraum; dieselben Zahlen wie im Reiter «Agenten». Jeder Agent arbeitet mit dem Abo seines Entwicklers.')), stUseTable(d.team_agents))),
       h('h2', { class: 'dv-h' }, T('Nachweis')),
       list);
   }
@@ -8262,20 +8379,6 @@ void main() {
     gwPuls().then(() => { if (el.isConnected) fill(); });
     return el;
   }
-  // Statistik: KI-Verbrauch und Arbeitszeit je Entwickler und Agent (letzte 30 Tage)
-  const gwStatsView = VIEWS.statistik;
-  if (gwStatsView) VIEWS.statistik = async (main, parts) => {
-    await gwStatsView(main, parts);
-    let u;
-    try { u = await api('GET', 'team/usage?days=30'); } catch (e) { return; }
-    const fmt = (m) => (m >= 60 ? Math.floor(m / 60) + T(' Std. ') : '') + Math.round(m % 60) + T(' Min');
-    main.append(h('div', { class: 'card stack gw-tm-usage', style: 'margin-top:16px' }, h('h2', {}, T('KI-Verbrauch je Entwickler und Agent (30 Tage)')),
-      h('p', { class: 'muted' }, T('Jeder Agent arbeitet mit dem Abo seines Entwicklers. Arbeitszeit aus abgeschlossenen Aufträgen, Verbrauch über agents/usage.')),
-      u.rows.length ? h('table', { class: 'gw-tm-tab' }, h('thead', {}, h('tr', {}, h('th', {}, T('Entwickler')), h('th', {}, T('Agent')), h('th', {}, T('Arbeitszeit')), h('th', {}, T('Verbrauch')))),
-        h('tbody', {}, u.rows.map((r) => h('tr', { class: r.user_id === u.me ? 'gw-tm-me' : '' }, h('td', {}, r.developer), h('td', {}, r.agent), h('td', {}, fmt(r.minutes)),
-          h('td', {}, Object.entries(r.usage).map(([unit, n]) => n.toLocaleString(k9Lang.locale) + ' ' + unit).join(' · ') || '–'))))) :
-        h('div', { class: 'empty' }, T('Noch keine Einträge von Agenten.'))));
-  };
   // </gw-teamagenten>
   // <gw-teamrollen> ------------------------------------------------------------ Teamrollen: Rechte-Vorlagen für Konten
   // Eine Teamrolle legt je Seite fest: aus, lesen oder bearbeiten, dazu Zusatzrechte. Ein Konto kann mehrere haben (es gilt die
@@ -9454,17 +9557,17 @@ void main() {
       h('a', { href: '#/statistik' + (k ? '/' + k : ''), class: 'gw-tab' + (cur === k ? ' on' : ''), 'aria-current': cur === k ? 'page' : null }, icon(ic), h('span', {}, label))));
   }
   // Zeitraum (gemeinsam mit der Übersicht), dazu Filter je Reiter.
-  function st2Bar(reload, filters) {
+  function st2Bar(main, reload, filters) {
     const b = stBounds();
     const from = h('input', { type: 'date', value: b.from || '', class: 'st-date', title: T('Von'), 'aria-label': T('Von') });
     const to = h('input', { type: 'date', value: b.to || '', class: 'st-date', title: T('Bis'), 'aria-label': T('Bis') });
-    const setRange = () => { if (from.value && to.value) { stRange = from.value + '..' + to.value; reload(); } };
-    from.onchange = setRange; to.onchange = setRange;
+    from.onchange = to.onchange = () => stSetRange(from, to, reload);
     return h('div', { class: 'row st-range st2-bar' },
       h('span', { class: 'seg' }, [['7', T('7 Tage')], ['30', T('30 Tage')], ['monat', T('Monat')], ['alles', T('Gesamt')]].map(([k, l]) => btn(l, () => { stRange = k; reload(); }, stRange === k ? 'on' : ''))),
-      from, to, filters || null);
+      from, to, filters || null, stStand(main));
   }
   function st2Select(label, opts, key, reload) {
+    if (st2[key] && !opts.some(([k]) => k === st2[key])) opts = opts.concat([[st2[key], st2[key]]]);  // ein gewählter Filter bleibt sichtbar
     const s = select([['', label]].concat(opts), st2[key]);
     s.setAttribute('aria-label', label);
     s.classList.add('st2-filter');
@@ -9472,30 +9575,37 @@ void main() {
     return s;
   }
   function st2Csv(what, extra) {
-    return btn(T('CSV'), () => run(async () => { const r = await api('GET', 'stats/export' + st2Q(Object.assign({ what }, extra || {}))); saveFile(r.filename, r.csv); }), 'ghost small');
+    const q = st2Q(Object.assign({ what }, extra || {}));  // gehört zu den Zahlen, neben denen der Knopf steht
+    return btn(T('CSV'), () => run(async () => { const r = await api('GET', 'stats/export' + q); saveFile(r.filename, r.csv); }), 'ghost small');
   }
   const st2Note = (text) => h('p', { class: 'muted small st2-note' }, text);
   const st2Limited = () => st2Note(T('Du siehst hier nur deine eigenen Zahlen und die deiner Agenten. Zahlen anderer Personen sehen Admins und Konten, die die Statistik bearbeiten dürfen.'));
   function st2Head(main, cur, title, sub, reload, filters, csvWhat, csvExtra) {
-    clear(main).append(header(title, sub, csvWhat ? st2Csv(csvWhat, csvExtra) : null), st2Tabs(cur), st2Bar(reload, filters));
+    clear(main).append(header(title, sub, csvWhat ? st2Csv(csvWhat, csvExtra) : null), st2Tabs(cur), st2Bar(main, reload, filters));
+  }
+
+  // Wer nicht (mehr) alle Personen sieht, hat keine Auswahl für Rolle und Person: ein alter Filter darf dann nicht unsichtbar weiterwirken.
+  async function st2Own(get) {
+    const d = await get();
+    if (d.full !== false || !(st2.role || st2.user)) return d;
+    st2.role = ''; st2.user = '';
+    return get();
   }
 
   // ---------- Team & Rollen
-  async function st2Team(main) {
-    const reload = () => st2Team(main);
-    const d = await api('GET', 'stats/team' + st2Q({ role: st2.role, user: st2.user }));
+  const st2Team = (main) => stPage(main, () => st2Own(() => api('GET', 'stats/team' + st2Q({ role: st2.role, user: st2.user }))), (d, reload) => {
     const roles = d.all_roles || [], rmap = Object.fromEntries(roles.map((r) => [r.key, r]));
     const filters = d.full ? [st2Select(T('Alle Rollen'), roles.map((r) => [r.key, st2RoleName(r)]), 'role', reload),
-      st2Select(T('Alle Personen'), d.people.map((p) => [String(p.id), p.name]), 'user', reload)] : null;
+      st2Select(T('Alle Personen'), d.all_people.map((p) => [String(p.id), p.name]), 'user', reload)] : null;
     st2Head(main, 'team', T('Statistik · Team & Rollen'), T('Arbeitszeit je Person und Teamrolle: im Portal, mit Stoppuhr, von Hand und beim Testen im Spiel.'), reload, filters, 'team', { role: st2.role, user: st2.user });
     const today = new Date().toISOString().slice(0, 10), dayMap = Object.fromEntries(d.days.map((x) => [x.day, Math.round(x.total)]));
     const active = d.people.filter((p) => p.minutes > 0);
     main.append(statsBand([
       { label: d.full ? T('Teamzeit') : T('Deine Zeit'), value: d.total, fmt: stDur, detail: T('ohne Überschneidungen'), visual: { kind: 'bars', values: d.days.slice(-30).map((x) => x.total) } },
-      { label: T('Heute'), value: dayMap[today] || 0, fmt: stDur, detail: T('erfasste Zeit heute') },
+      stEnd() === today && !(stBounds().from > today) && { label: T('Heute'), value: dayMap[today] || 0, fmt: stDur, detail: T('erfasste Zeit heute') },
       { label: T('Personen mit Zeit'), value: active.length, detail: d.full ? nf(d.people.length) + T(' im Team') : T('nur du') },
       { label: T('Zeit von KI-Agenten'), value: d.ki_total, fmt: stDur, detail: T('für die Personen gearbeitet'), href: '#/statistik/ki' },
-      { label: T('Mehrere Rollen'), value: d.multi, detail: T('zählen bei der Hauptrolle') }]));
+      { label: T('Mehrere Rollen'), value: d.multi, detail: T('zählen bei der Hauptrolle') }].filter(Boolean)));
     if (!d.full) main.append(st2Limited());
     const roleRows = d.roles.slice().sort((a, b) => b.minutes - a.minutes);
     main.append(h('div', { class: 'grid gh' },
@@ -9505,15 +9615,15 @@ void main() {
         : null,
       chartCard(T('Zeit je Person'), T('Hauptrolle in Klammern; KI-Agenten zählen separat.'),
         hbars(d.people.filter((p) => p.minutes > 0).map((p) => ({ label: p.name, sub: st2RoleName(rmap[p.main]) + (p.roles.length > 1 ? ' +' + (p.roles.length - 1) : ''), n: p.minutes })), stDur, T('Noch keine Zeit erfasst.')),
-        { head: [T('Person'), T('Portal'), T('Stoppuhr'), T('Spiel'), T('Von Hand'), T('KI-Agenten'), T('Tage')], rows: d.people.map((p) => [p.name, stDur(p.portal), stDur(p.stoppuhr), stDur(p.spiel), stDur(p.hand), stDur(p.ki_minutes), nf(p.days_active)]) })));
-    main.append(streakField({ days: lastDays(dayMap, today, 364), label: T('Erfasste Zeit je Tag'), unit: T('Minute'), units: T('Minuten') }));
+        { head: [T('Person'), T('Portal'), T('Stoppuhr'), T('Spiel'), T('Von Hand'), T('KI-Agenten'), T('Tage')], rows: d.people.map((p) => [p.name || T('Ohne Zuordnung'), stDur(p.portal), stDur(p.stoppuhr), stDur(p.spiel), stDur(p.hand), stDur(p.ki_minutes), nf(p.days_active)]) })));
+    main.append(streakField({ days: lastDays(dayMap, stEnd(), 364), label: stRange === 'alles' ? T('Erfasste Zeit je Tag') : T('Erfasste Zeit je Tag, nur gewählter Zeitraum'), unit: T('Minute'), units: T('Minuten') }));
     const tbl = h('table', { class: 'list compact st-table' },
       h('thead', {}, h('tr', {}, [T('Person'), T('Hauptrolle'), T('Weitere Rollen'), T('Zeit'), T('Portal'), T('Stoppuhr'), T('Spiel'), T('Von Hand'), T('KI-Agenten'), T('Zuletzt')].map((x) => h('th', { class: 'st-td' }, x)))),
-      h('tbody', {}, d.people.map((p) => h('tr', {}, [h('b', {}, p.name), st2RoleName(rmap[p.main]), p.roles.slice(1).map((k) => st2RoleName(rmap[k])).join(', ') || '–', stDur(p.minutes), stDur(p.portal), stDur(p.stoppuhr),
+      h('tbody', {}, d.people.map((p) => h('tr', {}, [h('b', {}, p.name || T('Ohne Zuordnung')), st2RoleName(rmap[p.main]), p.roles.slice(1).map((k) => st2RoleName(rmap[k])).join(', ') || '–', stDur(p.minutes), stDur(p.portal), stDur(p.stoppuhr),
         stDur(p.spiel), stDur(p.hand), stDur(p.ki_minutes), p.last_day ? dayLabel(p.last_day) : '–'].map((x) => h('td', { class: 'st-td' }, x))))));
     main.append(h('div', { class: 'card' }, h('h2', {}, T('Personen im Einzelnen')), h('div', { class: 'st-scroll' }, tbl),
       st2Note(T('Woher die Zeit kommt: Portal = automatisch, solange du im Portal arbeitest; Stoppuhr und von Hand = auf der Übersicht erfasst; Spiel = Spielzeit aus dem Spiel (Testen). KI-Agenten = Arbeitszeit der Agenten, die für diese Person arbeiten.'))));
-  }
+  });
 
   // ---------- KI-Nutzung
   function st2KiRows(list, withIcon) {
@@ -9523,28 +9633,26 @@ void main() {
   // <gw-runde5:model> Ohne gemeldetes Modell (z. B. Runner ohne Modell, Agent ohne Modell in den Einstellungen) statt «?»
   const st2Models = (list) => list.map((m) => Object.assign({}, m, { label: !m.label || m.label === '?' ? T('Modell nicht gemeldet') : m.label }));
   function st2KiTable(list, first) {
-    return { head: [first, T('Tokens'), T('Eingabe'), T('Ausgabe'), T('Cache'), T('Aufrufe'), T('Minuten'), T('Rechenwert')],
-      rows: list.map((x) => [x.label, nf(x.tokens), nf(x.tokens_in), nf(x.tokens_out), nf(x.tokens_cache), nf(x.requests), stDur(x.minutes), st2Money(x.value)]) };
+    const fin = gwFin();  // Beträge nur mit dem Recht «Finanzen»
+    return { head: [first, T('Tokens'), T('Eingabe'), T('Ausgabe'), T('Cache'), T('Aufrufe'), T('Minuten')].concat(fin ? [T('Rechenwert')] : []),
+      rows: list.map((x) => [x.label, nf(x.tokens), nf(x.tokens_in), nf(x.tokens_out), nf(x.tokens_cache), nf(x.requests), stDur(x.minutes)].concat(fin ? [st2Money(x.value)] : [])) };
   }
-  async function st2Ki(main) {
-    const reload = () => st2Ki(main);
-    const d = await api('GET', 'stats/ki' + st2Q({ provider: st2.provider, role: st2.role, user: st2.user }));
+  const st2Ki = (main) => stPage(main, () => st2Own(async () => {
+    const [d, team] = await Promise.all([api('GET', 'stats/ki' + st2Q({ provider: st2.provider, role: st2.role, user: st2.user })), api('GET', 'stats/team' + st2Q())]);
+    return Object.assign(d, { team });
+  }), (d, reload) => {
     const fam = Object.fromEntries(d.families.map((k) => [k, k === 'andere' ? T('Andere') : KI_FAMILY[k] || k]));
     d.providers.forEach((p) => { p.label = fam[p.key] || p.key; });
     let filters = [st2Select(T('Alle Anbieter'), d.families.map((k) => [k, fam[k]]), 'provider', reload)];
-    if (d.full) {
-      const team = await api('GET', 'stats/team' + st2Q()).catch(() => null);
-      if (team) filters = filters.concat([st2Select(T('Alle Rollen'), team.all_roles.map((r) => [r.key, st2RoleName(r)]), 'role', reload),
-        st2Select(T('Alle Personen'), team.people.map((p) => [String(p.id), p.name]), 'user', reload)]);
-    }
+    if (d.full) filters = filters.concat([st2Select(T('Alle Rollen'), d.team.all_roles.map((r) => [r.key, st2RoleName(r)]), 'role', reload),
+      st2Select(T('Alle Personen'), d.team.all_people.map((p) => [String(p.id), p.name]), 'user', reload)]);
     st2Head(main, 'ki', T('Statistik · KI-Nutzung'), T('Wie viel Claude, Codex/OpenAI, Gemini und andere KIs gearbeitet haben: Zeit, Aufrufe, Tokens und Kosten.'), reload, filters, 'ki', { provider: st2.provider, role: st2.role, user: st2.user });
     const t = d.total;
     const band = [
       { label: T('Tokens'), value: t.tokens, fmt: st2Big, detail: T('Eingabe ') + st2Big(t.tokens_in) + T(' · Ausgabe ') + st2Big(t.tokens_out), visual: { kind: 'bars', values: d.days.slice(-30).map((x) => x.tokens) } },
       { label: T('Aufrufe'), value: t.requests, detail: T('Anfragen an die KI') },
-      { label: T('KI-Arbeitszeit'), value: t.minutes, fmt: stDur, detail: T('Agenten und KI-Werkzeuge') },
-      { label: T('Rechenwert'), text: st2Money(t.value), cls: st2Multi(t.value), detail: T('zum Listenpreis · im Abo nicht bezahlt') }];
-    if (d.finance) band.push({ label: T('Bezahlt für KI'), text: st2Money(d.paid), cls: st2Multi(d.paid), detail: Object.entries(d.paid_by || {}).map(([k, v]) => (ST2_BILLING[k] || k) + ' ' + st2Money(v)).join(' · ') || T('noch nichts erfasst'), href: '#/statistik/ausgaben' });
+      { label: T('KI-Arbeitszeit'), value: t.minutes, fmt: stDur, detail: T('Agenten und KI-Werkzeuge') }];
+    if (d.finance) band.push({ label: T('Rechenwert'), text: st2Money(t.value), cls: st2Multi(t.value), detail: T('zum Listenpreis · im Abo nicht bezahlt') }, { label: T('Bezahlt für KI'), text: st2Money(d.paid), cls: st2Multi(d.paid), detail: Object.entries(d.paid_by || {}).map(([k, v]) => (ST2_BILLING[k] || k) + ' ' + st2Money(v)).join(' · ') || T('noch nichts erfasst'), href: '#/statistik/ausgaben' });
     main.append(statsBand(band));
     if (!d.full) main.append(st2Limited());
     if (!t.entries) main.append(h('div', { class: 'card st2-empty' }, h('p', {}, T('Noch keine KI-Nutzung gemeldet.')), h('p', { class: 'muted small' }, T('So kommen Zahlen an: das Werkzeug «KI-Verbrauch» auf jedem Entwicklerrechner, der Runner der Agenten, die MCP-Anbindung (report_usage) oder POST agents/usage.')),
@@ -9556,30 +9664,29 @@ void main() {
       chartCard(d.full ? T('Je Person') : T('Deine Nutzung'), T('Mensch, für den die KI gearbeitet hat'), hbars(st2KiRows(d.people, false), st2Big, T('Noch keine Daten.')), st2KiTable(d.people, T('Person'))),
       d.full ? chartCard(T('Je Teamrolle'), T('Hauptrolle der Person'), hbars(st2KiRows(d.roles.map((r) => Object.assign({}, r, { label: ST2_ROLE[r.key] || T(r.label) })), false), st2Big, T('Noch keine Daten.')), st2KiTable(d.roles, T('Rolle')))
         : chartCard(T('Je Werkzeug'), T('Claude Code, Codex, API …'), hbars(st2KiRows(d.tools, false), st2Big, T('Noch keine Daten.')), st2KiTable(d.tools, T('Werkzeug')))));
-    const daySeries = lastDays(Object.fromEntries(d.days.map((x) => [x.key, x.tokens])), new Date().toISOString().slice(0, 10), 30);
+    const daySeries = stDays(Object.fromEntries(d.days.map((x) => [x.key, x.tokens])), 30);
     main.append(h('div', { class: 'grid gh' },
       chartCard(T('Tokens je Tag'), T('Letzte 30 Tage im gewählten Zeitraum'), columns(daySeries, T('Tokens'))),
       h('div', { class: 'card' }, h('h2', {}, T('Kontingente der Abos')), d.quotas.length ? h('div', {}, d.quotas.map((q) => h('div', { class: 'st-quota' },
-        h('div', { class: 'row st-head' }, kiName(q.who), h('span', { class: 'grow' }), h('b', {}, stNum(Math.max(0, 100 - q.percent)) + T(' % übrig'))),
-        h('div', { class: 'st-qbar' }, h('div', { class: 'st-qfill' + (100 - q.percent < 15 ? ' low' : ''), style: 'width:' + Math.max(0, Math.min(100, 100 - q.percent)) + '%' })))))
+        h('div', { class: 'row st-head' }, kiName(stQuotaLabel(q)), q.until ? h('span', { class: 'muted small' }, (q.expired ? T('abgelaufen am ') : T('bis ')) + dayLabel(q.until)) : null, h('span', { class: 'grow' }),
+          h('b', {}, q.expired ? '–' : stNum(Math.max(0, 100 - q.percent)) + T(' % übrig'))),
+        q.expired ? null : h('div', { class: 'st-qbar' }, h('div', { class: 'st-qfill' + (100 - q.percent < 15 ? ' low' : ''), style: 'width:' + Math.max(0, Math.min(100, 100 - q.percent)) + '%' })))))
         : h('p', { class: 'muted' }, T('Noch kein Stand erfasst.')),
       st2Note(T('Abo: fester Preis, der Rechenwert zeigt nur, was die Tokens über die API gekostet hätten. API: Kosten nach Verbrauch; mit Abrechnung «API» gemeldete Kosten zählen automatisch zu den Ausgaben.')))));
-  }
+  });
 
   // ---------- Spiel
-  async function st2Game(main) {
-    const reload = () => st2Game(main);
-    const d = await api('GET', 'stats/game' + st2Q({ build: st2.build, platform: st2.platform, test: st2.test ? '1' : '' }));
+  const st2Game = (main) => stPage(main, () => api('GET', 'stats/game' + st2Q({ build: st2.build, platform: st2.platform, test: st2.test ? '1' : '' })), (d, reload) => {
     const testBox = h('label', { class: 'st2-check' }, h('input', { type: 'checkbox', checked: st2.test, onchange: (e) => { st2.test = e.target.checked; reload(); } }), h('span', {}, T('Probe-Sitzungen zeigen')));
     st2Head(main, 'spiel', T('Statistik · Spiel'), T('Spielzeit, Sitzungen, Spieler, Builds, Plattformen und Abstürze – gemeldet vom Spiel über den Spielschlüssel.'), reload,
-      [st2Select(T('Alle Builds'), d.builds.map((b) => [b.key === '–' ? '' : b.key, b.key]).filter(([k]) => k), 'build', reload),
-        st2Select(T('Alle Plattformen'), d.platforms.map((b) => [b.key === '–' ? '' : b.key, b.key]).filter(([k]) => k), 'platform', reload), testBox], 'spiel', { build: st2.build, platform: st2.platform, test: st2.test ? '1' : '' });
+      [st2Select(T('Alle Builds'), d.options.builds.map((k) => [k, k]), 'build', reload),
+        st2Select(T('Alle Plattformen'), d.options.platforms.map((k) => [k, k]), 'platform', reload), testBox], 'spiel', { build: st2.build, platform: st2.platform, test: st2.test ? '1' : '' });
     const t = d.total, pm = d.source === 'matches';
     main.append(statsBand([
       { label: T('Spielzeit'), value: t.seconds / 60, fmt: stDur, detail: T('gespielt · offen ') + st2Hours(t.open_seconds), visual: { kind: 'bars', values: d.days.slice(-30).map((x) => x.seconds) } },
       { label: pm ? T('Partien') : T('Sitzungen'), value: t.sessions, detail: T('Ø ') + st2Hours(t.avg_seconds) + (pm ? T(' je Partie') : T(' je Sitzung')), visual: { kind: 'bars', values: d.days.slice(-30).map((x) => x.sessions) } },
       { label: T('Spieler'), value: t.players, detail: d.full ? (d.players.slice(0, 3).map((p) => p.key).join(' · ') || T('noch keine')) : T('Tester und Spieler') },
-      { label: T('Abstürze'), value: t.crashes, cls: t.crashes ? 'bad' : '', detail: stNum(t.crash_rate) + T(' % der Sitzungen · ') + nf(d.crash_reports) + T(' Absturzberichte'), href: '#/bugs' },
+      { label: T('Abstürze'), value: t.crashes, cls: t.crashes ? 'bad' : '', detail: stNum(t.crash_rate) + T(' % der Sitzungen') + (st2.build || st2.platform ? '' : ' · ' + nf(d.crash_reports) + T(' Absturzberichte')), href: '#/bugs' },
       { label: T('Läuft gerade'), value: t.running, detail: T('Meldung in den letzten 3 Minuten') }]));
     if (!d.telemetry) main.append(h('div', { class: 'warn-box' }, T('Die Spiel-Telemetrie ist für dieses Projekt ausgeschaltet. Das Portal speichert keine neuen Sitzungen.')));
     if (pm) main.append(h('div', { class: 'card st2-empty' }, h('p', { class: 'muted small' }, T('Gezeigt werden die vom Spiel gemeldeten Partien. Sobald der Baustein für Sitzungen eingerichtet ist (Anbindung › Messen einrichten), kommen Sitzungen, Plattformen und Abstürze dazu.'))));
@@ -9590,7 +9697,7 @@ void main() {
     const table = (list, first) => ({ head: [first, pm ? T('Partien') : T('Sitzungen'), T('Spielzeit'), T('Abstürze'), T('Fehler'), T('Ereignisse')], rows: list.map((b) => [b.key, nf(b.sessions), st2Hours(b.seconds), nf(b.crashes), nf(b.errors), nf(b.events)]) });
     main.append(h('div', { class: 'grid gh' }, chartCard(T('Je Build'), T('Spielzeit je Build oder Version'), bar(d.builds), table(d.builds, T('Build'))),
       chartCard(T('Je Plattform'), T('Windows, macOS, Linux, Konsole, Handy …'), bar(d.platforms), table(d.platforms, T('Plattform')))));
-    const daySeries = lastDays(Object.fromEntries(d.days.map((x) => [x.key, Math.round(x.seconds / 60)])), new Date().toISOString().slice(0, 10), 30);
+    const daySeries = stDays(Object.fromEntries(d.days.map((x) => [x.key, Math.round(x.seconds / 60)])), 30);
     main.append(h('div', { class: 'grid gh' }, chartCard(T('Spielzeit je Tag'), T('Minuten, letzte 30 Tage'), columns(daySeries, T('Minuten'))),
       chartCard(d.full ? T('Je Spieler') : T('Deine Sitzungen'), T('Name aus dem Spiel oder Konto des Schlüssels'), bar(d.players), table(d.players, T('Spieler')))));
     main.append(h('div', { class: 'grid gh' },
@@ -9607,7 +9714,7 @@ void main() {
       h('tbody', {}, d.recent.map((s) => h('tr', {}, [fmtDate(s.started_at), st2Hours(s.seconds), badge((ST2_STATE[s.state] || [s.state])[0], (ST2_STATE[s.state] || [0, ''])[1]),
         [s.build || s.version || '–', s.test ? ' · ' + T('Probe') : ''], s.platform || '–', s.player || (s.mine ? T('du') : '–'), nf(s.errors)].map((x) => h('td', { class: 'st-td' }, x)))))))
       : h('p', { class: 'muted' }, T('Noch keine Sitzungen im Zeitraum.'))));
-  }
+  });
 
   // ---------- Ausgaben und Budget (Admins und Zusatzrecht «Finanzen»)
   function st2ExpenseForm(d, e, done) {
@@ -9649,12 +9756,10 @@ void main() {
         edit ? btn('✎', edit, 'ghost small') : null),
       h('div', { class: 'st-qbar', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': Math.round(b.percent) }, h('div', { class: 'st-qfill st2-bfill ' + b.state, style: 'width:' + pct + '%' })));
   }
-  async function st2Finance(main) {
-    const reload = () => st2Finance(main);
-    if (!gwFin()) { st2Head(main, 'ausgaben', T('Statistik · Ausgaben'), '', reload); main.append(h('div', { class: 'empty' }, T('Beträge sehen Admins und Konten mit dem Zusatzrecht «Finanzen».'))); return; }
-    const d = await api('GET', 'stats/finance' + st2Q());
+  const st2Finance = (main) => stPage(main, () => (gwFin() ? api('GET', 'stats/finance' + st2Q()) : Promise.resolve({})), (d, reload) => {
+    if (!d.totals) { st2Head(main, 'ausgaben', T('Statistik · Ausgaben'), '', reload); main.append(h('div', { class: 'empty' }, T('Beträge sehen Admins und Konten mit dem Zusatzrecht «Finanzen».'))); return; }
     st2Head(main, 'ausgaben', T('Statistik · Ausgaben'), T('Was das Projekt kostet: Lizenzen, Assets, Server, Werkzeuge, Marketing, Personal und KI – mit Budget je Kategorie.'), reload, null, 'ausgaben');
-    const slot = h('div', {});
+    const slot = h('div', { class: 'st-slot' });
     const today = new Date().toISOString().slice(0, 10);
     main.append(statsBand([
       { label: T('Ausgaben im Zeitraum'), text: st2Money(d.totals), cls: st2Multi(d.totals), detail: nf(d.occurrences) + T(' Buchungen (Wiederholungen eingerechnet)') },
@@ -9675,13 +9780,15 @@ void main() {
         ST2_RECUR[e.recurring || ''] + (e.until_day ? T(' bis ') + dayLabel(e.until_day) : '') + (e.recurring && e.day <= today ? '' : ''), e.note || e.ref || '',
         btn('✎', () => { clear(slot).append(st2ExpenseForm(d, e, reload)); slot.scrollIntoView({ behavior: 'smooth', block: 'center' }); }, 'ghost small')].map((x) => h('td', { class: 'st-td' }, x)))))))
       : h('p', { class: 'muted' }, T('Noch keine Ausgaben erfasst.'))));
-  }
+  });
 
   // ---------- Agenten: KI-Nutzung und Arbeitszeit je Agent
-  async function st2Agents(main) {
-    const reload = () => st2Agents(main);
-    const [d, tu] = await Promise.all([api('GET', 'stats/ki' + st2Q()), api('GET', 'team/usage?days=' + (stRange === '7' ? 7 : stRange === 'monat' ? 31 : stRange === 'alles' ? 3650 : 30)).catch(() => null)]);
-    st2Head(main, 'agenten', T('Statistik · Agenten'), T('Was die KI-Agenten gearbeitet und verbraucht haben – je Agent und je Entwickler.'), reload, null, 'ki');
+  const st2Agents = (main) => stPage(main, async () => {
+    // derselbe Zeitraum für beide Karten; «Gesamt» = von Anfang an
+    const [d, tu] = await Promise.all([api('GET', 'stats/ki' + st2Q()), api('GET', 'team/usage' + (st2Q() || '?from=0001-01-01'))]);
+    return Object.assign(d, { tu });
+  }, (d, reload) => {
+    st2Head(main, 'agenten', T('Statistik · Agenten'), T('Was die KI-Agenten gearbeitet und verbraucht haben – je Agent und je Entwickler.'), reload, null, 'agenten');
     const ags = d.agents.filter((a) => a.key !== '-');
     main.append(statsBand([
       { label: T('Agenten mit Nutzung'), value: ags.length, detail: T('im Zeitraum') },
@@ -9690,10 +9797,9 @@ void main() {
       { label: T('Ohne Agent'), value: (d.agents.find((a) => a.key === '-') || { tokens: 0 }).tokens, fmt: st2Big, detail: T('Tokens aus KI-Werkzeugen der Personen') }]));
     if (!d.full) main.append(st2Limited());
     main.append(h('div', { class: 'grid gh' }, chartCard(T('Je Agent'), T('Tokens; darunter Aufrufe, Zeit und Rechenwert'), hbars(st2KiRows(ags, false), st2Big, T('Noch keine Daten.')), st2KiTable(ags, T('Agent'))),
-      h('div', { class: 'card' }, h('h2', {}, T('Je Entwickler und Agent')), tu && tu.rows.length ? h('div', { class: 'st2-use' }, dataTable([T('Entwickler'), T('Agent'), T('Zeit'), T('Verbrauch')],
-        tu.rows.map((r) => [r.developer, r.agent, stDur(r.minutes), Object.entries(r.usage).map(([u, n]) => stNum(n) + ' ' + u).join(' · ') || '–']))) : h('p', { class: 'muted' }, T('Noch keine Meldungen von Agenten.')),
+      h('div', { class: 'card' }, h('h2', {}, T('Je Entwickler und Agent')), stUseTable(d.tu.rows),
         st2Note(T('Agenten melden ihre Nutzung mit POST agents/usage (Minuten, Tokens, Aufrufe, Modell). Der Runner meldet die Arbeitszeit je Auftrag selbst.')))));
-  }
+  });
 
   // Reiter «Testrechner»: derselbe Live-Stand wie auf der Seite Testen › Testrechner, ohne Zeitraum-Filter
   async function st2Rig(main) {
@@ -9703,11 +9809,14 @@ void main() {
     clear(main).append(header(T('Statistik'), T('Was auf dem Testrechner gerade läuft: Lauf, Dauer, Bilder pro Sekunde, Einheiten und Fehler.'), h('a', { class: 'btn', href: '#/testrechner' }, T('Zur Seite Testrechner'))),
       st2Tabs('testrechner'), card);
     clearInterval(trTimer);
+    let asking = false;
     const tick = async () => {
       if (location.hash !== route || !document.body.contains(card)) { clearInterval(trTimer); return; }
-      if (document.visibilityState !== 'visible') return;
+      if (document.visibilityState !== 'visible' || asking) return;
+      asking = true;
       try { trRender(card, await api('GET', 'testrechner')); }
       catch (e) { cxPut(card, h('p', { class: 'muted small' }, T('Testrechner: keine Daten') + ' (' + (e.message || e) + ')')); }
+      finally { asking = false; }
     };
     tick();
     trTimer = setInterval(tick, 10000);
@@ -9716,34 +9825,37 @@ void main() {
   { const old = VIEWS.statistik; VIEWS.statistik = async (main, parts) => {
     const k = (parts || [])[0] || '';
     if (ST2_VIEWS[k]) return ST2_VIEWS[k](main, (parts || []).slice(1));
-    // Die bisherige Übersicht zeichnet sich bei jedem Filter selbst neu: Reiter dann wieder unter den Titel setzen.
-    const put = () => { const hd = main.querySelector(':scope > .head'); if (hd && !main.querySelector(':scope > .st2-tabs')) hd.after(st2Tabs('')); };
-    new MutationObserver(put).observe(main, { childList: true });
     await old(main, parts || []);
-    put();
   }; }
 
   // ---------- Kennzahlen für Cockpit, Übersicht und Agenten-Übersicht (je nach Rechten)
-  async function st2Tiles(main, where) {
+  async function st2Tiles(main, where, quiet) {
+    const id = main._kpi = (main._kpi || 0) + 1;
     let k;
     try { k = await api('GET', 'stats/kpi'); } catch (e) { return; }
-    if (!document.body.contains(main)) return;
+    if (!main.isConnected || main._kpi !== id) return;
     const items = [];
+    // Ein Klick öffnet die Statistik mit genau dem Zeitraum der Kennzahl und ohne alte Filter: dort steht dieselbe Zahl.
+    const open = (range, user) => () => { stRange = range; Object.assign(st2, { role: '', user: user || '', provider: '', build: '', platform: '', test: false }); };
     const sl = (p) => (k.stats ? '#/statistik' + (p ? '/' + p : '') : null);
     if (where !== 'agenten') items.push({ label: T('Deine Zeit heute'), value: k.me.today, fmt: stDur, detail: T('7 Tage: ') + stDur(k.me.week), href: sl('team') });
     if (k.team && where !== 'agenten') items.push({ label: T('Team, 7 Tage'), value: k.team.week, fmt: stDur, detail: k.team.roles.map((r) => st2RoleName(r) + ' ' + stDur(r.minutes)).slice(0, 2).join(' · ') || T('heute ') + stDur(k.team.today), href: sl('team') });
     if (k.ki) items.push({ label: T('KI, 7 Tage'), value: k.ki.tokens, fmt: st2Big, suffix: T(' Tokens'), detail: nf(k.ki.requests) + T(' Aufrufe · ') + stDur(k.ki.minutes), href: sl('ki') });
-    if (where === 'agenten' && k.team) items.push({ label: T('Agenten-Zeit, 7 Tage'), value: k.team.ki_week, fmt: stDur, detail: T('für das Team gearbeitet'), href: sl('agenten') });
+    if (where === 'agenten' && k.ki) items.push({ label: T('Agenten-Zeit, 7 Tage'), value: k.ki.agent_minutes, fmt: stDur, detail: T('von Agenten gearbeitet'), href: sl('agenten') });
     if (k.game && where !== 'agenten') items.push({ label: T('Spielzeit, 7 Tage'), value: k.game.seconds / 60, fmt: stDur, detail: nf(k.game.sessions) + T(' Sitzungen · ') + nf(k.game.players) + T(' Spieler') + (k.game.running ? T(' · läuft gerade') : ''), href: sl('spiel') });
     if (k.game && where !== 'agenten') items.push({ label: T('Abstürze, 7 Tage'), value: k.game.crashes, cls: k.game.crashes ? 'bad' : '', detail: stNum(k.game.crash_rate) + T(' % der Sitzungen'), href: sl('spiel') });
     if (k.money && where !== 'agenten') items.push({ label: T('Ausgaben diesen Monat'), text: st2Money(k.money.month), detail: k.money.warnings ? k.money.warnings + T(' Budget-Warnungen') : T('alle Budgets im Rahmen'), cls: (k.money.warnings ? 'bad ' : '') + st2Multi(k.money.month), href: sl('ausgaben') });
     if (!items.length) return;
+    items.forEach((x) => { x.onclick = x.label === T('Deine Zeit heute') ? open(k.today + '..' + k.today, k.full ? String(state.user.id) : '') : open(x.label === T('Ausgaben diesen Monat') ? 'monat' : '7'); });
+    stQuiet = quiet === true;
+    let band;
+    try { band = statsBand(items); } finally { stQuiet = false; }
     const box = h('section', { class: 'st2-kpis', 'aria-label': T('Kennzahlen') },
-      h('div', { class: 'row st2-kpihead' }, h('h2', { class: 'dv-h grow' }, T('Kennzahlen')), k.stats ? h('a', { class: 'small', href: '#/statistik' + (where === 'agenten' ? '/agenten' : '') }, T('Zur Statistik →')) : null),
-      statsBand(items));
+      h('div', { class: 'row st2-kpihead' }, h('h2', { class: 'dv-h grow' }, T('Kennzahlen')), k.stats ? h('a', { class: 'small', href: '#/statistik' + (where === 'agenten' ? '/agenten' : '') }, T('Zur Statistik →')) : null), band);
     const hd = main.querySelector(':scope > .head');
     const old = main.querySelector('.st2-kpis');
     if (old) old.replaceWith(box); else if (hd) hd.after(box); else main.prepend(box);
+    if (k.stamp) stWatch.set(main, { stamp: k.stamp, at: Date.now(), fresh: false, redraw: () => st2Tiles(main, where, true) });
   }
   { const old = VIEWS.cockpit; VIEWS.cockpit = async (m, p) => { await old(m, p); st2Tiles(m, 'cockpit'); }; }
   // <gw-live:testrechner> Testrechner-Karte im Cockpit und in der Statistik (wie im Dominion-Portal); nur wenn ein Lauf da ist.

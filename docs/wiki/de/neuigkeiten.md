@@ -12,6 +12,14 @@ du als Admin unten in der Seitenleiste mit einem Klick auf **Updates**. Wie du a
 > [!HINWEIS]
 > Was sich in **deinem Spiel** geändert hat, steht im Portal unter [Changelog](changelog-uebergaben).
 
+## 1.2.5 – 20. Dezember 2026 {#v1-2-5}
+
+- **Neu:** Die [Statistik](statistik#automatisch-aktuell) aktualisiert sich jede Minute von selbst. Die Uhrzeit neben dem Zeitraum zeigt, von wann die Zahlen sind.
+- **Verbessert:** Der **Rechenwert der Tokens** steht in der Statistik jetzt in deiner eigenen Währung; der Originalbetrag steht klein darunter.
+- **Behoben:** Übersicht, Reiter, Cockpit und CSV-Dateien der Statistik zeigen jetzt für denselben Zeitraum dieselben Werte – bei Zeit, Spielzeit, Ausgaben und KI.
+- **Behoben:** Beträge sehen überall nur noch Admins und Konten mit dem Zusatzrecht **Finanzen**.
+- **Behoben:** Beim Jahresdiagramm in Cockpit und Statistik erscheinen keine Scrollbalken mehr, wenn das ganze Jahr Platz hat.
+
 ## 1.2.4 – 20. Dezember 2026 {#v1-2-4}
 
 - **Verbessert:** Das Jahresdiagramm im Cockpit und in der Statistik füllt jetzt den ganzen Platz und sitzt mittig.
