@@ -12,6 +12,11 @@ click **Updates** at the bottom of the sidebar (admins only). How to update is d
 > [!NOTE]
 > What has changed in **your game** is listed in the portal under [Changelog](changelog-uebergaben).
 
+## 1.2.4 – 20 December 2026 {#v1-2-4}
+
+- **Improved:** The yearly chart in the cockpit and in the statistics now fills the whole space and is centred.
+- **Fixed:** In the statistics, the amount **Paid for AI** ran into the next field if it was converted from another currency.
+
 ## 1.2.3 – 20 December 2026 {#v1-2-3}
 
 - **Improved:** You now manage accounts, invitations, passwords and keys only in the browser. We recommend this update to everyone.

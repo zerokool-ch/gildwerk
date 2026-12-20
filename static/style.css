@@ -1009,8 +1009,8 @@ table.dt td.c-assignee { overflow: hidden; } table.dt td.c-assignee * { white-sp
 @media (max-width: 980px) { .sb { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sb-num { font-size: 32px; } }
 @media (max-width: 480px) { .sb { grid-template-columns: 1fr; } }
 /* Tagesfeld */
-.sf { display: flex; gap: 28px; margin-top: 16px; align-items: flex-start; flex-wrap: wrap; --sf: 13px; --sfg: 3px; }
-.sf-side { flex: 0 0 230px; }
+.sf { display: flex; gap: 28px; margin-top: 16px; align-items: center; flex-wrap: wrap; --sf: 13px; --sfg: 3px; }
+.sf-side { flex: 0 0 258px; }
 .sf-side p { margin: 0 0 4px; }
 .sf-eyebrow { font: 600 11px var(--head); letter-spacing: .12em; text-transform: uppercase; color: var(--low); }
 .sf-total { color: var(--mid); } .sf-total b { font: 40px/1.05 var(--head); color: var(--text); }
@@ -1023,10 +1023,10 @@ table.dt td.c-assignee { overflow: hidden; } table.dt td.c-assignee * { white-sp
 .sf-main { flex: 1; min-width: 260px; }
 .sf-scroll { overflow-x: auto; padding: 4px 2px 6px; }
 .sf-frame { display: inline-block; min-width: min-content; }
-.sf-months { display: grid; grid-template-columns: repeat(var(--cols), var(--sf)); gap: var(--sfg); margin-left: 26px; height: 16px; font-size: 10.5px; color: var(--low); }
+.sf-months { display: grid; grid-template-columns: repeat(var(--cols), var(--sf)); gap: var(--sfg); margin-left: 26px; min-height: 16px; margin-bottom: 2px; font-size: clamp(10.5px, calc(var(--sf) * .6), 13px); color: var(--low); }
 .sf-months span { white-space: nowrap; }
 .sf-body { display: flex; gap: 6px; }
-.sf-days { display: grid; grid-template-rows: repeat(7, var(--sf)); gap: var(--sfg); width: 20px; font-size: 10px; color: var(--low); line-height: var(--sf); }
+.sf-days { display: grid; grid-template-rows: repeat(7, var(--sf)); gap: var(--sfg); width: 20px; font-size: clamp(10px, calc(var(--sf) * .55), 12px); color: var(--low); line-height: var(--sf); }
 .sf-field { display: grid; grid-template-columns: repeat(var(--cols), var(--sf)); grid-template-rows: repeat(7, var(--sf)); gap: var(--sfg); }
 .sf-cell { display: block; width: var(--sf); height: var(--sf); border-radius: 3px; background: #ffffff0f; }
 [data-theme="light"] .sf-cell { background: #0f172a0d; }
@@ -3401,6 +3401,7 @@ html .main .gw-tabs.st2-tabs { flex-wrap: wrap; overflow: visible; row-gap: 2px;
 /* Kennzahlen: grosse Zahl darf umbrechen statt ins Nachbarfeld zu laufen (z. B. «181.8 Tsd. Tokens» auf dem Handy) */
 html .sb-num { white-space: normal; overflow-wrap: anywhere; min-width: 0; }
 html .sb-num .sb-live { white-space: nowrap; }
+html .sb-num.st2-multi .sb-live { white-space: normal; }
 html .sb-stat { min-width: 0; }
 /* Checkboxen überall: etwas grösser, in der Akzentfarbe, mit leichtem Leuchten */
 html input[type=checkbox], html[data-theme] input[type=checkbox] {

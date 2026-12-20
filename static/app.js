@@ -4455,8 +4455,10 @@
       h('div', { class: 'sf-main' }, scroller,
         h('p', { class: 'sf-legend' }, tip, h('span', { class: 'sf-key' }, T('weniger '), [0, 1, 2, 3, 4].map((l) => h('i', { class: 'sf-cell l' + l })), ' mehr'))));
     // Feldgrösse an die Breite anpassen; reicht der Platz nicht, steht das Neuste (rechts) im Blick.
-    const fit = () => { const w = scroller.clientWidth; if (!w) return; card.style.setProperty('--sf', Math.max(8, Math.min(16, Math.floor((w - 32) / cols) - 3)) + 'px'); scroller.scrollLeft = scroller.scrollWidth; };
-    if (window.ResizeObserver) new ResizeObserver(fit).observe(scroller); else setTimeout(fit, 0);
+    // Gemessen wird der freie Platz (.sf-main), nicht das Raster selbst: das ist so breit wie sein Inhalt und würde nie wachsen.
+    const room = scroller.parentNode;
+    const fit = () => { const w = room.clientWidth; if (!w) return; card.style.setProperty('--sf', Math.max(8, Math.min(24, Math.floor((w - 32) / cols) - 3)) + 'px'); scroller.scrollLeft = scroller.scrollWidth; };
+    if (window.ResizeObserver) new ResizeObserver(fit).observe(room); else setTimeout(fit, 0);
     return card;
   }
   // Wochenkarte: die letzten sieben Tage als Balken neben den sieben davor.
@@ -6112,7 +6114,11 @@
       hbars(d.spend.map((x) => ({ label: stCat(x.category), sub: fxText({ [x.currency]: x.amount }, stMoney) + ' · ' + entriesTxt(x.entries), n: fxConv(x.amount, x.currency) ?? x.amount })), stMoney, '')) : none(T('Noch keine Ausgaben erfasst.')));
     const spendCat = (k) => { const list2 = sw.filter((x) => x.category === k); return h('div', {}, h('div', { class: 'st-money' }, money(list2)), h('div', { class: 'muted small st-moneysub' }, T('Wer oder was die Kosten verursacht hat')),
       hbars(list2.map((x) => ({ label: x.who || T('ohne Angabe'), icon: k === 'ki' && x.who ? kiIcon(x.who) : null, sub: fxText({ [x.currency]: x.amount }, stMoney) + ' · ' + entriesTxt(x.entries), n: fxConv(x.amount, x.currency) ?? x.amount })), stMoney, '')); };
-    if (d.admin) kiBand.splice(2, 0, { label: T('Bezahlt für KI'), text: money(sw.filter((x) => x.category === 'ki')), detail: T('Ausgaben der Kategorie «ki»') });
+    if (d.admin) {  // gross nur die eigene Währung, fremde Originalbeträge klein darunter (sonst läuft die Zahl ins Nachbarfeld)
+      const paid = {}; sw.filter((x) => x.category === 'ki').forEach((x) => { paid[x.currency] = (paid[x.currency] || 0) + x.amount; });
+      const full = fxText(paid, stMoney), brief = fxText(paid, stMoney, true);
+      kiBand.splice(2, 0, { label: T('Bezahlt für KI'), text: brief, cls: st2Multi(paid), detail: full === brief ? T('Ausgaben der Kategorie «ki»') : full.slice(brief.split(' · ')[0].length).trim().replace(/^\((.*?)\)/, '$1'), context: full === brief ? null : T('Ausgaben der Kategorie «ki»') });
+    }
     // Je Abschnitt ein (i), das die Rechnung offenlegt.
     const infoHead = (title, lines) => {
       const box = h('div', { class: 'card st-info', style: 'display:none' }, h('ul', { class: 'small' }, lines.map((l) => h('li', {}, h('b', {}, l[0] + ': '), l[1]))));
