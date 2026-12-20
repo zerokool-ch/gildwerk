@@ -74,7 +74,7 @@ Der **Hörer** oben in einer Unterhaltung startet einen Anruf. Beim ersten Mal f
 - Höchstens **8 Personen** je Anruf, nur Ton.
 - Es klingelt nur, wenn das Portal in einem Browser-Tab offen ist.
 
-> [!WICHTIG]
+> [!WARNUNG]
 > Anrufe brauchen eine Adresse mit **https** (oder das Portal auf dem eigenen Rechner). Über http gibt der Browser das Mikrofon nicht frei.
 
 ## Anrufe einrichten (Admins)
