@@ -13,9 +13,13 @@ test reports – and writes a summary from it. It is written by an AI agent with
 ## Required: connect an agent {#verbinden}
 
 Without a connected agent, **Analyse again** is locked; the page then shows the card **Connect an agent – required for the
-overall picture** with two ways:
+overall picture**:
 
 ![The card «Connect an agent» on the overall picture](bild:gesamtbild-verbinden)
+
+In the [Gildwerk window](agenten#fenster), under **More tools**, tick **Overall picture** and click **Apply**. It uses your AI subscription.
+
+For advanced users the card has two ways with commands, folded away:
 
 - **(a) AI subscription via the command line**: `python tools/gildwerk_gesamtbild.py --dauernd --cmd "claude -p"` (or with Codex `--cmd "codex exec -"`).
 - **(b) API key**: set the key in the environment and run `python tools/gildwerk_gesamtbild.py --dauernd --api anthropic`

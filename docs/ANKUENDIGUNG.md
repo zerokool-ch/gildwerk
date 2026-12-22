@@ -36,7 +36,7 @@ cd gildwerk/standalone
 docker compose up -d --build
 ```
 
-Oder ohne Docker mit Python 3.10 oder neuer: `standalone/start.bat` (Windows) bzw. `sh standalone/start.sh`.
+Oder ohne Docker: ZIP entpacken und **Gildwerk-starten** doppelklicken (Windows, Mac, Linux).
 
 - Anleitung und Tutorial: [README](../README.de.md)
 - Hilfe-Wiki: https://wikigw.zerokool.ch
@@ -75,7 +75,7 @@ cd gildwerk/standalone
 docker compose up -d --build
 ```
 
-Or without Docker using Python 3.10 or newer: `standalone/start.bat` (Windows) or `sh standalone/start.sh`.
+Or without Docker: unzip the ZIP and double-click **Gildwerk-starten** (Windows, Mac, Linux).
 
 - Guide and tutorial: [README](../README.md)
 - Help wiki: https://wikigw.zerokool.ch/en/

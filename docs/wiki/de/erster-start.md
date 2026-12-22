@@ -40,7 +40,8 @@ und erscheint nicht mehr von selbst.
 6. **Abschluss**: Übersicht, dann **Weiter: Projekt einrichten** – das öffnet den [Einrichtungs-Assistenten des Projekts](einrichtungs-assistent).
 
 > [!HINWEIS]
-> Die Adresse stellst du nicht im Browser ein, sondern beim Start mit `K9_URL` (siehe
+> Auf dem eigenen Rechner stellst du Adresse und Erreichbarkeit im Fenster [Gildwerk-Portal](installation-lokal#fenster) ein. Ohne Fenster
+> geht es so: Die Adresse stellst du beim Start mit `K9_URL` ein (siehe
 > [Installation](installation-lokal#einstellungen-beim-start)). Die Erreichbarkeit wählst du im Assistenten; ist `K9_HOST`
 > gesetzt, hat es Vorrang. Ein neues Portal ist zuerst nur auf diesem Rechner erreichbar.
 

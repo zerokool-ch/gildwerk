@@ -12,6 +12,35 @@ click **Updates** at the bottom of the sidebar (admins only). How to update is d
 > [!NOTE]
 > What has changed in **your game** is listed in the portal under [Changelog](changelog-uebergaben).
 
+## 1.3.0 – 22 December 2026 {#v1-3-0}
+
+**One source for all AIs:** Claude, Codex, Gemini and others now work from the same status in the portal.
+
+![Decisions: what applies and what is superseded](bild:entscheide)
+
+- **New:** [Install Gildwerk with a double-click](installation-lokal): download, unzip, double-click **Gildwerk-starten**. In the [window](installation-lokal#fenster) you start, stop and back up the portal and choose who can open it.
+- **New:** [All tools with tick boxes](werkzeuge): A.I memory, story builder, overall picture, A.I test player, test rig and handovers too.
+- **New:** The [Gildwerk window](agenten#fenster) checks whether your AI program is there and signed in, and installs Claude Code with one click.
+- **Improved:** Buttons instead of commands everywhere in the portal, for example [Send test report](spiel-anbinden). Commands are still there, folded away.
+- **Fixed:** If the AI program is missing, the [runner](werkzeug-runner) no longer takes any jobs. Before, a job kept jumping between taken and «open».
+- **New:** [Connect agents without commands](agenten#verbinden): double-click a file, confirm in the portal, choose the game folder. The [Gildwerk window](agenten#fenster) sets up files, Claude Code and autostart.
+- **New:** The [instruction files](anweisungsdateien) stay up to date by themselves if you wish, and only in the chosen project folder.
+- **New:** Under **Agents › Team**, three steps show what to do next.
+- **Improved:** The [generator](rollen-generator) only needs three choices and one click. Roles and rules in detail are optional.
+- **New:** [Decisions](entscheide): admins record what applies and what is superseded. Every AI gets the list.
+- **New:** [Permissions](ki-erlaubnisse): admins decide which AI builds on its own, which has to ask first and which may not do something. Approve right in the bell. Without a setting everything stays as before.
+- **New:** [Instruction files for more tools](anweisungsdateien#werkzeuge) such as Gemini, Cursor and GitHub Copilot, all with the same content.
+- **New:** [One command when starting work](anweisungsdateien#start) briefly shows every AI the status, locks, last handover and decisions: `python gildwerk.py start`.
+- **New:** For every agent you see whether it has the [latest instructions](agenten#fassung).
+- **Improved:** When the files are renewed, [your own text stays](anweisungsdateien#eigener-text). With `--probelauf` you see beforehand what will change.
+- **Improved:** The runner now only starts if you want it to.
+- **Security:** Only admins can now change your own text in the instruction files in [A.I Memory](ki-memory). Invisible characters in names and notes are removed.
+- **Fixed:** The rules for parallel sessions were missing from the English instructions.
+
+> [!NOTE]
+> **After the update:** click **Connect my agent** in the portal and choose your game's folder. This brings the new tools and instruction files
+> to your computer. Until then everything works as before.
+
 ## 1.2.5 – 20 December 2026 {#v1-2-5}
 
 - **New:** The [statistics](statistik#always-up-to-date) refresh by themselves every minute. The time next to the period shows how recent the figures are.

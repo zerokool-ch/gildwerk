@@ -5,6 +5,9 @@ aufs Auftragsbrett. Die Wache bemerkt ihn innerhalb einer Minute, sammelt alles 
 Aufträge, Leistungsheft, Weltdossier, Story, Testberichte), gibt es deiner KI und speichert das Lagebild: was in Arbeit
 ist, was offen ist, was vergessen ging, was sich widerspricht und was doppelt ist.
 
+**Am einfachsten:** im [Gildwerk-Fenster](https://wikigw.zerokool.ch/de/agenten.html#fenster) den Haken **Weitere Werkzeuge › Gesamtbild** setzen und auf **Übernehmen** klicken.
+Die Einstellungen und Befehle hier sind für Fortgeschrittene.
+
 **Wer braucht es:** ein Rechner im Team genügt. Es braucht einen Agenten-Schlüssel eines Kontos mit der Seite **Gesamtbild** (kein Admin nötig; nur den Zeitplan stellt ein Admin im Portal ein). Eine Analyse kostet je nach Modell
 und Grösse des Projekts etwas Kontingent; die Wache arbeitet nur, wenn jemand sie anfordert.
 

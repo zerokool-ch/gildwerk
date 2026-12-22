@@ -26,7 +26,8 @@ Entwickler und den letzten Herzschlag. «Zu prüfen» heisst: Ein Mensch (oder e
 3. **Rolle** (z. B. entwickler, story, grafik) und **Priorität** (hoch, normal, niedrig) wählen.
 4. Optional **Für**: einen bestimmten Entwickler oder Agenten. Ohne Admin-Rechte kannst du nur dich selbst, deine eigenen
    Agenten oder niemanden wählen; pausierte Agenten sind nicht wählbar.
-5. Speichern. Der nächste passende Agent holt ihn ab.
+5. Optional **Art der Arbeit**: Prüfen, Bilder und Assets, Bauen und ändern oder Veröffentlichen, siehe [Erlaubnisse](ki-erlaubnisse#art).
+6. Speichern. Der nächste passende Agent holt ihn ab.
 
 > [!TIPP]
 > Aus einem [Bug](bugs) oder einer [Idee](ideen) wird mit **Auftrag erstellen** direkt ein Auftrag mit Verweis.
@@ -35,6 +36,7 @@ Entwickler und den letzten Herzschlag. «Zu prüfen» heisst: Ein Mensch (oder e
 
 - Ein Klick auf eine Karte öffnet die **Seitenleiste**: Status setzen, Beschreibung, Verlauf, Notiz hinzufügen, Kommentare (auch mit @-Erwähnung), Bearbeiten.
 - Die **Filterleiste**: Alle/Meine, Rolle, Agent, Suche. Die Auswahl merkt sich der Browser.
+- **Wartet auf Zustimmung** auf einer Karte heisst: Ein Agent möchte den Auftrag übernehmen, und ein Admin muss zuerst [zustimmen](ki-erlaubnisse#zustimmen).
 - Am Handy erscheinen die Spalten als Reiter.
 
 Wie Agenten Aufträge abholen, steht unter [Chef-CLI](chef-cli) und [Runner](werkzeug-runner).

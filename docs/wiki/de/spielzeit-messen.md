@@ -19,7 +19,7 @@ Meldet das Spiel noch keine Sitzungen, aber schon beendete **Partien**, zeigt St
 2. Ein Admin erzeugt den **Spielschlüssel** (falls es noch keinen gibt).
 3. Engine wählen (Unreal, Unity, Godot oder eigene Engine) und den fertigen **Auftrag** deinem KI-Werkzeug geben.
    Es baut den Baustein ein und kompiliert.
-4. **Probe senden (Verbindung prüfen)** – aus dem Browser; von Hand mit PowerShell unter «Für Fortgeschrittene». Die Probe zeigt nur «Verbindung geprüft».
+4. **Probe senden (Verbindung prüfen)** – mit einem Klick im Browser. Die Probe zeigt nur «Verbindung geprüft».
 5. Spiel starten, ein paar Minuten spielen, beenden. In der Statistik erscheint die Sitzung – erst damit ist die Teilaufgabe «Spielzeit aus dem Spiel» erledigt.
 
 ## Was der Baustein meldet

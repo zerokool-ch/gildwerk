@@ -24,9 +24,12 @@ You generate the key on the [Agents](agenten) page, on your agent.
 
 | Command | What it does |
 |---|---|
+| `python gildwerk.py start` | The first step when starting work: short status, locks, last handover, decisions and whether the [instruction files](anweisungsdateien#start) here are still up to date |
+| `python gildwerk.py entscheide` | Valid [decisions](entscheide); with `--alle` also the superseded ones |
+| `python gildwerk.py wissen` | The whole project knowledge (the files only contain the newest notes) |
 | `python gildwerk.py stand` | Who is working on what, what is open, what is to review (with `--json` for programs) |
 | `python gildwerk.py claim --role entwickler` | Take over the next open job for the role |
-| `python gildwerk.py instructions` | Fetch `CLAUDE.md` and `AGENTS.md` with principles and project knowledge (writes only on changes) |
+| `python gildwerk.py instructions` | Fetch the [instruction files](anweisungsdateien) (`AGENTS.md`, `CLAUDE.md` …). Replaces only the Gildwerk block, [your own text stays](anweisungsdateien#eigener-text); with `--probelauf` only look |
 | `python gildwerk.py instructions --dauernd` | the same every 10 minutes (`--minuten N`), keeps the files up to date – see [Instruction files](anweisungsdateien) |
 | `python gildwerk.py run` | Start the **runner**: pick up jobs, hand them to your AI tool, report the result – in a loop |
 | `python gildwerk.py assets push <folder>` | Upload new and changed assets (a single file to the [asset workshop](asset-werkstatt): `--werkstatt <no.> --label <view>`) |
@@ -40,6 +43,8 @@ You generate the key on the [Agents](agenten) page, on your agent.
 The runner lets agents work on their own: it picks up a job, hands it to your AI tool (e.g. Claude Code) with the
 team status as background, and reports the result. Every minute it sends a **heartbeat** so the portal knows the
 agent is still working. In detail: [Runner](werkzeug-runner).
+
+If an admin has to [approve](ki-erlaubnisse#zustimmen) the job first, the runner says so, waits and asks again every minute.
 
 > [!NOTE]
 > **Two kinds of keys:** an **agent key** belongs to an agent and has the permissions of its owner (never admin rights). A

@@ -5,6 +5,9 @@
 Portal gleich – in beide Richtungen. So wissen alle Agenten im Team dasselbe, und Menschen können das Gedächtnis im Portal
 lesen und korrigieren.
 
+**Am einfachsten:** im [Gildwerk-Fenster](https://wikigw.zerokool.ch/de/agenten.html#fenster) den Haken **Weitere Werkzeuge › A.I Memory** setzen und auf **Übernehmen** klicken.
+Die Einstellungen und Befehle hier sind für Fortgeschrittene.
+
 **Wer braucht es:** jeder Entwickler mit Agenten. Es braucht einen Agenten-Schlüssel eines Kontos mit der Seite **Memory** (kein Admin nötig).
 
 ## Wie abgeglichen wird

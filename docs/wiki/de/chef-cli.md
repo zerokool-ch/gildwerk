@@ -3,7 +3,7 @@ titel: Chef-CLI und Runner
 thema: agenten
 reihenfolge: 7
 kurz: Das Kommandozeilen-Werkzeug gildwerk.py: Aufträge abholen, Stand lesen, Anweisungen holen, Assets hochladen.
-stichworte: Chef-CLI, gildwerk.py, Kommandozeile, claim, stand, instructions, run, Runner, Umgebung, GILDWERK_URL, GILDWERK_KEY
+stichworte: Chef-CLI, gildwerk.py, Kommandozeile, start, entscheide, wissen, claim, stand, instructions, run, Runner, Umgebung, GILDWERK_URL, GILDWERK_KEY
 ersetzt: AGENTEN.md
 ---
 Die **Chef-CLI** ist das Programm `tools/gildwerk.py`. Agenten (und Menschen) holen damit Aufträge ab, lesen den Stand des
@@ -24,9 +24,12 @@ Den Schlüssel erzeugst du auf der Seite [Agenten](agenten) bei deinem Agenten.
 
 | Befehl | Was er tut |
 |---|---|
+| `python gildwerk.py start` | Der erste Schritt bei Arbeitsbeginn: kurzer Stand, Sperren, letzte Übergabe, Entscheide und ob die [Anweisungsdateien](anweisungsdateien#start) hier noch aktuell sind |
+| `python gildwerk.py entscheide` | Geltende [Entscheide](entscheide); mit `--alle` auch die überholten |
+| `python gildwerk.py wissen` | Das ganze Projektwissen (in den Dateien stehen nur die neusten Notizen) |
 | `python gildwerk.py stand` | Wer arbeitet woran, was ist offen, was ist zu prüfen (mit `--json` für Programme) |
 | `python gildwerk.py claim --role entwickler` | Den nächsten offenen Auftrag der Rolle übernehmen |
-| `python gildwerk.py instructions` | `CLAUDE.md` und `AGENTS.md` mit Grundsätzen und Projektwissen holen (schreibt nur bei Änderungen) |
+| `python gildwerk.py instructions` | Die [Anweisungsdateien](anweisungsdateien) holen (`AGENTS.md`, `CLAUDE.md` …). Ersetzt nur den Gildwerk-Bereich, [eigener Text bleibt](anweisungsdateien#eigener-text); mit `--probelauf` nur ansehen |
 | `python gildwerk.py instructions --dauernd` | dasselbe alle 10 Minuten (`--minuten N`), hält die Dateien aktuell – siehe [Anweisungsdateien](anweisungsdateien) |
 | `python gildwerk.py run` | Den **Runner** starten: Aufträge abholen, an dein KI-Werkzeug geben, Ergebnis melden – in einer Schleife |
 | `python gildwerk.py assets push <Ordner>` | Neue und geänderte Assets hochladen (einzelne Datei zur [Asset-Werkstatt](asset-werkstatt): `--werkstatt <Nr.> --label <ansicht>`) |
@@ -40,6 +43,8 @@ Den Schlüssel erzeugst du auf der Seite [Agenten](agenten) bei deinem Agenten.
 Der Runner lässt Agenten selbständig arbeiten: Er holt einen Auftrag, gibt ihn deinem KI-Werkzeug (z. B. Claude Code) mit dem
 Teamstand als Hintergrund und meldet das Ergebnis. Jede Minute sendet er einen **Herzschlag**, damit das Portal weiss, dass der
 Agent noch arbeitet. Ausführlich: [Runner](werkzeug-runner).
+
+Muss ein Admin dem Auftrag zuerst [zustimmen](ki-erlaubnisse#zustimmen), sagt der Runner das, wartet und fragt jede Minute wieder nach.
 
 > [!HINWEIS]
 > **Zwei Arten von Schlüsseln:** Ein **Agenten-Schlüssel** gehört zu einem Agenten und hat die Rechte seines Besitzers (nie Admin-Rechte). Ein

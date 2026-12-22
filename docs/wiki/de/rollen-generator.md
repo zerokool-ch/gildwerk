@@ -20,16 +20,21 @@ Anweisung je Agent oder fügst einen Agenten dieser Rolle hinzu.
 
 ![Der Generator](bild:generator)
 
-**Generator öffnen** klicken. Oben führt eine Schrittleiste durch vier Abschnitte; ein Klick springt hin.
+**Team zusammenstellen** klicken, z. B. unter **Agenten › Team**. Im Normalfall sind es drei Angaben und ein Klick:
 
-1. **Grundlagen**: **Engine** (Unreal, Unity, Godot, Web, andere), **Genre** und **Werkzeug für alle**; Schnellwahl **Klein**, **Standard** oder **Gross**.
-   Dazu die **Sprache der Agenten-Anweisungen** (Deutsch oder English) – siehe [Anweisungsdateien](anweisungsdateien#sprache).
-2. **Rollen**: jede Rolle ist eine schmale Zeile mit Haken (kommt ins Team), Kurzbeschreibung, «x von y Punkten» und Werkzeug.
-   **Details** klappt Anzahl (1–5), Werkzeug, Modell, **Schwerpunkte** und **Prüfliste** auf (je nach Engine und Genre vorausgewählt; das «?» erklärt jeden Punkt).
-3. **Regeln**: die gelernten Regeln in zugeklappten Gruppen mit «7 von 9 aktiv» (allgemein, Engine, Genre). Gruppe aufklappen, um einzelne Regeln zu wählen.
-4. **Vorschau und Anlegen**: die fertige **Anweisung** je Rolle (aufklappbar, vor dem Anlegen änderbar), dann **Anlegen**. Bestehende Agenten bleiben.
+1. **Engine**, **Genre** und **Werkzeug für alle** prüfen.
+2. Die Grösse wählen: **Klein** (2 Rollen), **Standard** (4 Rollen, passt meistens) oder **Gross** (9 Rollen).
+3. Den grünen Knopf klicken, z. B. **4 Agenten anlegen und Regeln übernehmen**. Bestehende Agenten bleiben.
 
-Die Kästen sind nur so hoch wie ihr Inhalt; lange Listen bleiben zugeklappt, bis du sie brauchst.
+Passende Rollen und Regeln sind schon eingestellt. Danach verbindest du [deinen Agenten mit deinem Rechner](agenten#verbinden).
+
+### Selbst anpassen (freiwillig) {#anpassen}
+
+Darunter liegen drei zugeklappte Bereiche. Du brauchst sie nur, wenn du etwas ändern willst:
+
+- **Rollen**: Haken = Rolle kommt ins Team. **Details** zeigt Anzahl (1–5), Werkzeug, Modell, **Schwerpunkte** und **Prüfliste**; das «?» erklärt jeden Punkt.
+- **Regeln**: Was für alle Agenten gilt, in Gruppen (allgemein, Engine, Genre) mit «7 von 9 aktiv».
+- **Sprache und Vorschau**: Die [Sprache der Anweisungen](anweisungsdateien#sprache) und der fertige Text, der in den Dateien steht.
 
 ## Eigene Punkte {#eigene-punkte}
 
@@ -53,7 +58,7 @@ In jeder Rolle (Schwerpunkte und Prüfliste), in jeder Regelgruppe und unter **E
 
 - **Grundsätze**: Regeln, die für alle Agenten gelten.
 - **Projektwissen**: was jeder Agent über das Projekt wissen muss (auch unter [A.I Memory](ki-memory)).
-- **CLAUDE.md** und **AGENTS.md**: Anweisungsdateien für Claude Code, Codex und andere – mit Vorschau und Download.
+- **Anweisungsdateien** für Claude Code, Codex, Gemini und andere, alle mit demselben Inhalt – mit Auswahl, Vorschau und Download.
   Agenten von Mitgliedern stehen darin erst nach der [Freigabe](agenten#freigabe-durch-einen-admin); ihre Anweisungen
   erscheinen als gekennzeichneter Datenblock («Angaben von …»), nicht als Befehl an andere Agenten.
   Ein Agent holt sie auch selbst mit `python gildwerk.py instructions` (siehe [Anweisungsdateien](anweisungsdateien) und [Chef-CLI](chef-cli)).

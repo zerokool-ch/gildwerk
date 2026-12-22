@@ -38,7 +38,7 @@ The wizard guides you in **six steps** through everything a project needs – in
 1. **AI team**: Choose the engine and either create the **Standard team** (Chief, Development, Test, Review) with one click
    or put it together yourself with the [generator](rollen-generator).
 2. **Connect the game**: Create a game key and build in the reporting feature (see [Connecting the game](spiel-anbinden)).
-3. **Instruction files**: Get `CLAUDE.md` and `AGENTS.md` into the game folder automatically or by hand (see [Instruction files](anweisungsdateien)).
+3. **Instruction files**: Get `AGENTS.md`, `CLAUDE.md` and the files for other AI tools into the game folder automatically or by hand (see [Instruction files](anweisungsdateien)).
 4. **Invite team**: Invite people right in the wizard or create a link (see [Team](team)).
 5. **Set up measuring**: play time, AI usage, working time and expenses for Cockpit and Statistics (see [Measuring play time](spielzeit-messen) and [AI usage](ki-nutzung)).
 6. **Summary**: What is done and what is still missing, with buttons to catch up.

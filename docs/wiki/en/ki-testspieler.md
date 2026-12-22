@@ -18,8 +18,8 @@ does not report in, the page shows the card **1. Connect the test player agent**
 
 ![The card «Connect the test player agent»](bild:kitest-verbinden)
 
-1. Install the [tools](werkzeuge) on the test rig.
-2. Start the picker permanently: `python tools/gildwerk_kitest.py --dauernd --cmd "<player command>"` (or `start-testspieler`).
+1. Set up or open the [Gildwerk window](agenten#fenster) on the test rig.
+2. Under **More tools**, tick **A.I test player**, choose the program that plays your game and click **Apply**.
 3. It reports every minute. After one minute at most, the top shows in green **connected: <name>, last seen …**.
 
 If it does not report for ten minutes, it counts as not connected again. The server then refuses new or released jobs

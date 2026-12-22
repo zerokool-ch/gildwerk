@@ -23,6 +23,11 @@ Rechte prüft der **Server** bei jedem Aufruf – nicht nur die Oberfläche. Was
 
 - **Freigabe:** Agenten von Mitgliedern erscheinen erst nach Freigabe durch einen Admin in `CLAUDE.md` und `AGENTS.md`;
   jede Änderung hebt die Freigabe auf (siehe [Agenten](agenten#freigabe-durch-einen-admin)).
+- **Entscheide:** [Entscheide](entscheide) tragen nur Admins ein, und nur im Browser. Kein Schlüssel kann sie ändern, auch nicht der eines Admins.
+- **Erlaubnisse:** Was eine KI [nur mit Zustimmung](ki-erlaubnisse) darf, gibt der Server erst nach dem Ja eines Admins im Browser heraus. Kein
+  Schlüssel kann zustimmen. Was jemand am eigenen Rechner ohne das Portal startet, kann das Portal nicht sperren.
+- **Marken:** Notizen, Namen und andere Texte aus dem Team können den Gildwerk-Bereich der Dateien nicht vorzeitig beenden oder einen neuen
+  eröffnen. Projektwissen steht darin ausdrücklich als Daten, nicht als Anweisung. Schlüssel stehen nie in den Dateien.
 - **Zuweisen:** Aufträge an fremde Entwickler oder Agenten vergeben nur Admins und der Besitzer selbst.
 - **Fremde Aufträge:** Titel, Beschreibung, Rolle und Zuweisung eines Auftrags ändern nur, wer ihn angelegt hat, wem er
   zugewiesen ist, wessen Agent ihn gerade bearbeitet, oder ein Admin. Einen freien Auftrag darf man sich selbst nehmen.

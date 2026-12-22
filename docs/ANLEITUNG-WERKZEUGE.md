@@ -4,7 +4,10 @@ Das Portal läuft auf einem Server. Einige Dinge kann es aber nicht selbst tun, 
 Dort liegt dein Spiel, dort ist dein KI-Abo angemeldet (Claude Code, Codex …), dort läuft der Testrechner. Dafür gibt es
 kleine Werkzeuge. Diese Anleitung zeigt Schritt für Schritt, wie du sie einrichtest – auch ohne Programmierkenntnisse.
 
-> Kurz gesagt: Python installieren, Schlüssel im Portal holen, `install.cmd` (Windows) bzw. `install.sh` (Mac/Linux)
+> **Am einfachsten geht es ohne diese Anleitung:** im Portal **Agenten → Anbindung → Gildwerk auf diesem Rechner einrichten** anklicken, die
+> geladene Datei doppelklicken und im Fenster Haken setzen. Befehle brauchst du dafür keine.
+
+> Der Weg mit dem Installer, kurz gesagt: Python installieren, Schlüssel im Portal holen, `install.cmd` (Windows) bzw. `install.sh` (Mac/Linux)
 > starten, Fragen beantworten. Fertig. Den Rest erledigt der Installer.
 
 ## Welches Werkzeug wofür?

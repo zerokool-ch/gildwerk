@@ -18,8 +18,8 @@ Solange er sich nicht meldet, zeigt die Seite die Karte **1. Testspieler-Agent v
 
 ![Die Karte «Testspieler-Agent verbinden»](bild:kitest-verbinden)
 
-1. Auf dem Testrechner die [Werkzeuge](werkzeuge) installieren.
-2. Den Abholer dauerhaft starten: `python tools/gildwerk_kitest.py --dauernd --cmd "<Spieler-Befehl>"` (oder `start-testspieler`).
+1. Auf dem Testrechner das [Gildwerk-Fenster](agenten#fenster) einrichten oder öffnen.
+2. Unter **Weitere Werkzeuge** den Haken **A.I Testspieler** setzen, das Programm auswählen, das dein Spiel spielt, und **Übernehmen** klicken.
 3. Er meldet sich jede Minute. Spätestens nach einer Minute steht oben grün **verbunden: <Name>, zuletzt gesehen vor …**.
 
 Meldet er sich zehn Minuten nicht, gilt er wieder als nicht verbunden. Der Server lehnt neue oder freigegebene Aufträge

@@ -12,13 +12,16 @@ Whoever backs up this folder has everything.
 
 | Installation | How to back up |
 |---|---|
-| **Local** | Stop the portal and copy the folder `standalone/data` (or your `K9_DATA`) |
+| **On your own computer** | In the **Gildwerk portal** window, click **Save backup …** and choose a place, ideally on another drive |
 | **Docker** | Back up the volume `portal-data` as an archive (command under [Docker](installation-docker)) |
 | **Unraid** | Include the folder `/mnt/user/appdata/gildwerk` (older installs: `appdata/entwicklerportal`) in your usual backup |
 
 > [!TIP]
 > Ideally, back up automatically at night and keep several copies. A copy taken while the portal is running is usually usable;
 > a copy taken while the portal is stopped is safer.
+
+In the window you bring a backup back with **Restore …**. The previous state is not deleted but kept next to it as a folder
+`data-vorher-…`.
 
 ## Updating
 
@@ -32,12 +35,12 @@ at the top, **New version: Gildwerk …**, with **[What's new?](neuigkeiten)**, 
 page reloads by itself. Only the program is replaced (`server.py`, `static`, `tools`, `docs` …), **never the data folder**.
 The last three old versions are kept as zip files in `<data folder>/updates/`.
 
-The button only appears when the portal may change itself – that is, when it runs with `start.bat` or `start.sh` from an
+The button only appears when the portal may change itself – that is, when it runs with **Gildwerk-starten** (or `start.bat`, `start.sh`) from an
 unzipped ZIP. Otherwise the notice says what to do:
 
 | How the portal runs | Update |
 |---|---|
-| `start.bat` / `start.sh` (unzipped ZIP) | **Install now** in the portal |
+| **Gildwerk-starten**, `start.bat`, `start.sh` (unzipped ZIP) | **Install now** in the portal |
 | Git working copy | `git pull`, restart the portal |
 | Docker, Unraid | build the new image, recreate the container (data in the volume stays) |
 | Web hosting (CGI) | the operator copies the files by hand |
@@ -59,5 +62,8 @@ Your own mirror instead of GitHub: `K9_UPDATE_BASE=https://…` (holding `VERSIO
 
 ## Moving
 
-Copy the data folder to the new computer, point `K9_DATA` to it, set `K9_URL` to the new address and
+**With the window:** on the old computer **Save backup …**, on the new one [install](installation-lokal) Gildwerk and choose
+**Restore …**. Then set again in the window who can open the portal.
+
+**Without the window:** copy the data folder to the new computer, point `K9_DATA` to it, set `K9_URL` to the new address and
 start. Invitation links and game connections then use the new address.

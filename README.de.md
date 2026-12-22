@@ -46,7 +46,7 @@ eigenständiges Projekt, das du für dein Spiel aufsetzen, umbenennen und mit ei
 |---|---|
 | 🧩 **Keine Abhängigkeiten** | Ein Python-Programm (`server.py`) plus der Ordner `static`. Nur die Standardbibliothek, kein Node, kein Build-Schritt, SQLite statt Datenbank-Server. |
 | 🖥️ **Läuft überall** | Windows, Linux, macOS, als Docker-Container oder auf Unraid. |
-| 🤖 **Agenten als Teammitglieder** | Rollen, Generator für ganze KI-Teams, KI-Aufträge mit Vier-Augen-Prinzip, `CLAUDE.md` und `AGENTS.md` auf Knopfdruck. |
+| 🤖 **Agenten als Teammitglieder** | Rollen, Generator für ganze KI-Teams, KI-Aufträge mit Vier-Augen-Prinzip, eine Quelle für alle KI-Werkzeuge (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md` …) und eine Liste der geltenden Entscheide. |
 | 🔌 **Offen angebunden** | MCP-Anschluss (`/api/mcp`), REST-Schnittstelle mit OpenAPI-Beschreibung (`/api/openapi.json`), Chef-CLI für die Kommandozeile. |
 | 🎮 **Spiel-Anbindung** | Vorlagen für Unreal Engine 5, Unity und Godot 4: Bugs, Ideen und Abstürze direkt aus dem Spiel. |
 | 🌍 **Zweisprachig** | Deutsch und Englisch, umschaltbar mit einem Klick; die Vorgabe folgt der Browsersprache. |
@@ -114,23 +114,16 @@ Jeder Bereich hat einen eigenen Artikel im **[Wiki](https://wikigw.zerokool.ch/d
 
 Drei Wege, alle führen zum selben Ziel: Gildwerk läuft, und ein **Einrichtungslink** wartet auf dich.
 
-### A. Python direkt
+### A. Doppelklick – empfohlen
 
-Voraussetzung: **Python 3.10 oder neuer** (`python --version`). Unter Windows beim Installieren von
-[python.org](https://www.python.org/downloads/) «Add python.exe to PATH» ankreuzen.
+1. [Gildwerk als ZIP herunterladen](https://github.com/zerokool-ch/gildwerk/archive/refs/heads/main.zip) und ganz entpacken.
+2. Im Ordner doppelklicken: **Gildwerk-starten.cmd** (Windows), **Gildwerk-starten.command** (Mac) oder **gildwerk-starten.sh** (Linux).
+3. Ein kleines Fenster geht auf, das Portal startet, und der Browser öffnet die Einrichtung.
 
-```bash
-git clone https://github.com/zerokool-ch/gildwerk.git
-cd gildwerk
-```
+<img src="docs/wiki/bilder/de/portal-fenster.webp" alt="Das Fenster Gildwerk-Portal" width="560">
 
-- **Windows:** `standalone\start.bat` doppelklicken
-- **Linux, macOS:** `sh standalone/start.sh`
-
-Im Fenster erscheint der Einrichtungslink (`…/#/einladung/…`); derselbe Link steht in `standalone/data/ERSTER-ADMIN.txt`.
-Ohne weitere Einstellung ist das Portal nur auf diesem Rechner erreichbar. Andere im Netz? Vorher in der Startdatei `K9_URL`
-auf die Adresse deines Rechners setzen, z. B. `http://192.168.1.20:8090` (dann ist es auch im Netz erreichbar), und den Port in
-der Firewall freigeben. → [Wiki: Installation auf dem eigenen Rechner](https://wikigw.zerokool.ch/de/installation-lokal.html)
+Fehlt Python, bietet die Datei unter Windows die Installation an. Im Fenster wählst du auch, ob andere im gleichen Netz das Portal öffnen
+dürfen, und speicherst Sicherungen. → [Wiki: Installation auf dem eigenen Rechner](https://wikigw.zerokool.ch/de/installation-lokal.html)
 
 ### B. Docker Compose
 
@@ -230,21 +223,12 @@ frei, bevor sie in `CLAUDE.md` und `AGENTS.md` erscheinen.
 
 ### 5 · Agenten verbinden
 
-Beim Agenten **Schlüssel erzeugen** und sofort kopieren – er wird nur einmal angezeigt. Der Dialog zeigt die fertigen Befehle.
-Mit der Chef-CLI aus dem Ordner `tools` (PowerShell):
+Beim Agenten auf **Verbinden** klicken, die Startdatei doppelklicken, im Portal bestätigen, Spielordner wählen. Das kleine
+**Gildwerk-Fenster** prüft dabei, ob dein KI-Programm installiert und angemeldet ist, und legt die Anweisungsdateien in den Spielordner.
 
-```powershell
-$env:GILDWERK_URL = "http://localhost:8090"
-$env:GILDWERK_KEY = "<dein Agenten-Schlüssel>"
-python gildwerk.py instructions     # CLAUDE.md und AGENTS.md holen
-python gildwerk.py stand            # wer arbeitet woran, was ist offen
-```
+<img src="docs/wiki/bilder/de/gildwerk-fenster.webp" alt="Das Gildwerk-Fenster auf dem Rechner" width="480">
 
-Oder per MCP direkt in Claude Code:
-
-```bash
-claude mcp add --transport http gildwerk http://localhost:8090/api/mcp --header "X-Api-Key: <dein Agenten-Schlüssel>"
-```
+Befehle für eigene Skripte stehen im Wiki unter [Chef-CLI](https://wikigw.zerokool.ch/de/chef-cli.html).
 
 > [!WARNING]
 > Ein Schlüssel ist wie ein Passwort: nie in Code, Repository, Chat oder Bildschirmfotos.
@@ -262,14 +246,9 @@ Unter **KI-Aufträge → Neuer KI-Auftrag** Titel und Beschreibung schreiben (wa
 
 ### 7 · Runner starten
 
-Der **Runner** holt Aufträge, gibt sie deinem KI-Werkzeug und meldet das Ergebnis – in einer Schleife, mit Herzschlag jede Minute:
-
-```bash
-python gildwerk.py run --role entwickler --cmd "claude -p"
-```
-
-Für ein lokales Modell z. B. `--cmd "ollama run llama4"`. Bequemer geht es mit dem Installer
-(**Anbindung → Werkzeuge installieren**), der Runner, Testspieler, Memory-Abgleich und weitere Helfer einrichtet.
+Der **Runner** holt Aufträge, gibt sie deinem KI-Werkzeug und meldet das Ergebnis. Setze im Gildwerk-Fenster den Haken **KI-Aufträge
+selbständig erledigen** und klicke auf **Übernehmen**. Er läuft danach im Hintergrund, auch nach einem Neustart. Testspieler,
+Memory-Abgleich und weitere Helfer schaltest du im gleichen Fenster ein.
 
 → [Runner](https://wikigw.zerokool.ch/de/werkzeug-runner.html) · [Werkzeuge auf deinem Rechner](https://wikigw.zerokool.ch/de/werkzeuge.html)
 

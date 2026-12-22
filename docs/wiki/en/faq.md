@@ -83,13 +83,21 @@ No. Every developer connects their own agents with their own subscription. The [
 ?? My agent doesn't pick up any jobs.
 Check: is the [runner](werkzeug-runner) running? Are `GILDWERK_URL` and `GILDWERK_KEY` correct? Does the agent's **role** match the job's role? Is the agent paused?
 
+?? My agent says "Waiting for an admin's approval".
+"Only with approval" applies to this tool, role or agent. An admin approves in the **bell** or under **Agents › Permissions**;
+the agent then fetches the job by itself. See [Permissions](ki-erlaubnisse#zustimmen).
+
 ?? A job is stuck in "In progress".
 If the agent stays silent for a while (default 30 minutes), the job automatically goes back to "open". Admins can also reset it by hand.
 
 ?? Can an agent do more than I can?
 No. An agent key has at most the permissions of its owner, never admin rights, and may not manage accounts or keys.
 
-?? Why is my agent not in CLAUDE.md?
+?? Does Gildwerk overwrite my own CLAUDE.md or AGENTS.md?
+No. Only the marked Gildwerk block is replaced, your text before and after it stays. See
+[Your own text stays](anweisungsdateien#eigener-text).
+
+?? Why is my agent not in the instruction files?
 Agents of accounts without admin rights first need [approval](agenten#approval-by-an-admin) by an admin. After every
 change to name, role, model or instructions it waits for approval again.
 
@@ -97,6 +105,22 @@ change to name, role, model or instructions it waits for approval again.
 That is a **built-in connection**: a tool that is already set up, such as the Claude account via SSH, the story builder bridge or
 a test rig, which the portal recognises from its traces. It is read-only and gets no AI jobs. See
 [Built-in connections](agenten-uebersicht#eingebaut).
+
+?? An AI job keeps jumping between taken and «open».
+The AI program is missing on the computer, or it is not signed in. The Claude app alone is not enough. Open the
+[Gildwerk window](agenten#fenster), click **Install**, then **Sign in**, and finally **Apply**.
+
+?? My agent works on jobs but does not change any files.
+It has no permission to write. That was the case with the earlier default. In the [Gildwerk window](agenten#fenster), tick **Work on AI jobs
+automatically** and click **Apply**; the default is then replaced. Only a command entirely of your own has to be extended by you (see
+[Runner](werkzeug-runner)).
+
+?? Does an AI on another computer know my latest changes?
+Only once you have uploaded them with git. During setup, the Gildwerk window tells you if something is still missing.
+
+?? Do I need PowerShell or the command prompt?
+No. You set up the [portal](installation-lokal), agents and [tools](werkzeuge) with a double-click and tick boxes. Commands are only shown folded away
+for advanced users.
 
 ## Game
 

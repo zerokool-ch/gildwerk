@@ -5,6 +5,9 @@
 (bugs, ideas, tasks, jobs, specification, world dossier, story, test reports), hands it to your AI and saves the report:
 what is in progress, what is open, what was forgotten, what contradicts itself and what is duplicated.
 
+**The easiest way:** in the [Gildwerk window](https://wikigw.zerokool.ch/en/agenten.html#fenster), tick **More tools › Overall picture** and click **Apply**.
+The settings and commands here are advanced.
+
 **Who needs it:** one computer in the team is enough. It needs an agent key of an account with the **Overall picture** page (no admin needed; only the schedule is set by an admin in the portal). One analysis costs some quota depending
 on model and project size; the watcher only works when someone requests it.
 

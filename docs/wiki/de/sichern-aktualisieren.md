@@ -12,13 +12,16 @@ Wer diesen Ordner sichert, hat alles.
 
 | Installation | So sicherst du |
 |---|---|
-| **Lokal** | Portal stoppen und den Ordner `standalone/data` (bzw. deinen `K9_DATA`) kopieren |
+| **Auf dem eigenen Rechner** | Im Fenster **Gildwerk-Portal** auf **Sicherung speichern …** klicken und einen Ort wählen, am besten ein anderes Laufwerk |
 | **Docker** | Volume `portal-data` als Archiv sichern (Befehl unter [Docker](installation-docker)) |
 | **Unraid** | Ordner `/mnt/user/appdata/gildwerk` (ältere Installationen: `appdata/entwicklerportal`) mit deiner üblichen Sicherung erfassen |
 
 > [!TIPP]
 > Sichere am besten nachts automatisch und bewahre mehrere Stände auf. Ein Stand im laufenden Betrieb ist meist brauchbar,
 > sicherer ist eine Kopie bei gestopptem Portal.
+
+Im Fenster spielst du eine Sicherung mit **Zurückspielen …** wieder ein. Der bisherige Stand wird dabei nicht gelöscht, sondern als
+Ordner `data-vorher-…` daneben gelegt.
 
 ## Aktualisieren
 
@@ -32,12 +35,12 @@ Von Hand nachsehen: unten in der Seitenleiste auf **Updates** klicken.
 Minute lädt die Seite von selbst. Es wird nur das Programm ersetzt (`server.py`, `static`, `tools`, `docs` …), **nie der
 Datenordner**. Die drei letzten alten Stände liegen als Zip unter `<Datenordner>/updates/`.
 
-Den Knopf gibt es nur, wenn das Portal sich selbst ändern darf – also wenn es mit `start.bat` oder `start.sh` aus einem
+Den Knopf gibt es nur, wenn das Portal sich selbst ändern darf – also wenn es mit **Gildwerk-starten** (oder `start.bat`, `start.sh`) aus einem
 entpackten ZIP läuft. In anderen Fällen nennt der Hinweis, was zu tun ist:
 
 | So läuft das Portal | Update |
 |---|---|
-| `start.bat` / `start.sh` (ZIP entpackt) | **Jetzt installieren** im Portal |
+| **Gildwerk-starten**, `start.bat`, `start.sh` (ZIP entpackt) | **Jetzt installieren** im Portal |
 | Git-Arbeitsordner | `git pull`, Portal neu starten |
 | Docker, Unraid | neues Image bauen, Container neu erstellen (Daten im Volume bleiben) |
 | Webhosting (CGI) | der Betreiber spielt die Dateien von Hand ein |
@@ -59,5 +62,8 @@ Eigener Spiegel statt GitHub: `K9_UPDATE_BASE=https://…` (dort liegen `VERSION
 
 ## Umziehen
 
-Den Datenordner auf den neuen Rechner kopieren, `K9_DATA` darauf zeigen lassen, `K9_URL` auf die neue Adresse setzen und
+**Mit dem Fenster:** auf dem alten Rechner **Sicherung speichern …**, auf dem neuen Gildwerk [installieren](installation-lokal) und
+**Zurückspielen …** wählen. Danach im Fenster wieder einstellen, wer das Portal öffnen darf.
+
+**Ohne Fenster:** Den Datenordner auf den neuen Rechner kopieren, `K9_DATA` darauf zeigen lassen, `K9_URL` auf die neue Adresse setzen und
 starten. Einladungslinks und Spiel-Verbindungen nutzen danach die neue Adresse.

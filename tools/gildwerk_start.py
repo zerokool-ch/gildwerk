@@ -5,6 +5,7 @@ Die Startskripte des Installers (start-runner.cmd, start-runner.sh …) und die 
 Skript auf. So stehen Befehle mit Anfuehrungszeichen (z. B. «claude -p») nur in der Einstellungsdatei und nicht in
 Skripten, und der Schluessel steht nie in einer Befehlszeile.
 
+  python gildwerk_start.py anweisungen           CLAUDE.md, AGENTS.md usw. im Spielordner aktuell halten
   python gildwerk_start.py runner                Runner: Auftraege holen, vom Agenten erledigen lassen
   python gildwerk_start.py bruecke               Storybauer-Bruecke
   python gildwerk_start.py testspieler           A.I Testspieler-Abholer
@@ -38,6 +39,7 @@ The start scripts of the installer (start-runner.cmd, start-runner.sh …) and t
 script. Commands with quotes (e.g. «claude -p») live in the settings file, not in scripts, and the key never appears
 on a command line.
 
+  python gildwerk_start.py anweisungen           keep CLAUDE.md, AGENTS.md etc. in the game folder up to date
   python gildwerk_start.py runner                runner: fetch jobs, let the agent do them
   python gildwerk_start.py bruecke               story builder bridge
   python gildwerk_start.py testspieler           AI test player pickup
@@ -87,6 +89,8 @@ def build(tool):
             if s.get(k):
                 argv += ["--" + k, str(s[k])]
         return argv, s.get("ordner")
+    if tool == "anweisungen":  # <gw-helfer>
+        return py + [w("gildwerk.py"), "instructions", "--dauernd", "--dir", need(s, "ordner", tool)], None
     if tool == "bruecke":
         argv = py + [w("gildwerk.py"), "storybauer"]
         for b in as_list(need(s, "bots", tool)):
@@ -143,6 +147,36 @@ class Log:
             print(line, flush=True)
 
 
+def zusammen_beenden():
+    """Windows: Wird dieser Prozess beendet (Aufgabe gestoppt, abgewaehlt), enden auch alle Werkzeuge, die er gestartet hat.
+
+    Ohne das liefe z. B. der Runner nach dem Abschalten weiter und verbrauchte das KI-Abo.
+    """
+    if os.name != "nt":
+        return None  # launchd und systemd beenden die ganze Gruppe selbst
+    import ctypes
+    from ctypes import wintypes as w
+    zahl = ctypes.c_size_t
+
+    class Grund(ctypes.Structure):
+        _fields_ = [("a", ctypes.c_int64), ("b", ctypes.c_int64), ("flags", w.DWORD), ("c", zahl), ("d", zahl),
+                    ("e", w.DWORD), ("f", zahl), ("g", w.DWORD), ("h", w.DWORD)]
+
+    class Grenzen(ctypes.Structure):
+        _fields_ = [("grund", Grund), ("io", ctypes.c_uint64 * 6), ("i", zahl), ("j", zahl), ("k", zahl), ("l", zahl)]
+
+    k = ctypes.WinDLL("kernel32", use_last_error=True)
+    k.CreateJobObjectW.restype = k.GetCurrentProcess.restype = w.HANDLE
+    k.CreateJobObjectW.argtypes = [w.LPVOID, w.LPCWSTR]
+    k.SetInformationJobObject.argtypes = [w.HANDLE, ctypes.c_int, w.LPVOID, w.DWORD]
+    k.AssignProcessToJobObject.argtypes = [w.HANDLE, w.HANDLE]
+    job, g = k.CreateJobObjectW(None, None), Grenzen()
+    g.grund.flags = 0x2000  # JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+    if not job or not k.SetInformationJobObject(job, 9, ctypes.byref(g), ctypes.sizeof(g)) or not k.AssignProcessToJobObject(job, k.GetCurrentProcess()):
+        return None
+    return job  # bleibt offen, bis dieser Prozess endet
+
+
 def main():
     gc.utf8_console()
     gc.lang_from_argv()
@@ -181,6 +215,8 @@ def main():
         print(t("Wuerde starten: ", "Would start: ") + shown)
         print(t("Arbeitsordner: ", "Working folder: ") + (cwd or os.getcwd()))
         return
+    if not zusammen_beenden() and os.name == "nt":
+        log.say(t("Hinweis: Beim Stoppen dieser Aufgabe laeuft das Werkzeug eventuell weiter.", "Note: the tool may keep running when this task is stopped."))
     env = dict(os.environ, PYTHONIOENCODING="utf-8", PYTHONUNBUFFERED="1")
     wait = 30
     while True:

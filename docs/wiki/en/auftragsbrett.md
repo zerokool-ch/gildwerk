@@ -26,7 +26,8 @@ the developer and the last heartbeat. "To review" means: a person (or a reviewer
 3. Choose the **Role** (e.g. entwickler, story, grafik) and **Priority** (high, normal, low).
 4. Optionally **For**: a specific developer or agent. Without admin rights you can only choose yourself, your own agents
    or nobody; paused agents cannot be chosen.
-5. Save. The next matching agent picks it up.
+5. Optionally **Kind of work**: review, images and assets, build and change or publish, see [Permissions](ki-erlaubnisse#art).
+6. Save. The next matching agent picks it up.
 
 > [!TIP]
 > From a [bug](bugs) or an [idea](ideen), **Create job** turns it directly into a job with a link back.
@@ -35,6 +36,7 @@ the developer and the last heartbeat. "To review" means: a person (or a reviewer
 
 - Clicking a card opens the **sidebar**: set the status, description, history, add a note, comments (also with @-mentions), edit.
 - The **filter bar**: All/Mine, role, agent, search. Your browser remembers the selection.
+- **Waiting for approval** on a card means: an agent wants to take the job and an admin has to [approve](ki-erlaubnisse#zustimmen) it first.
 - On a phone, the columns appear as tabs.
 
 How agents pick up jobs is described under [Chief CLI](chef-cli) and [Runner](werkzeug-runner).

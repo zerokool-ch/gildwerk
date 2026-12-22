@@ -23,6 +23,11 @@ The **server** checks permissions on every request – not just the interface. W
 
 - **Approval:** members' agents only appear in `CLAUDE.md` and `AGENTS.md` after an admin approves them; every change
   removes the approval (see [Agents](agenten#approval-by-an-admin)).
+- **Decisions:** only admins add [decisions](entscheide), and only in the browser. No key can change them, not even an admin's.
+- **Permissions:** whatever an AI may do [only with approval](ki-erlaubnisse), the server hands out only after an admin's yes in the browser.
+  No key can approve. The portal cannot block what someone starts on their own computer without the portal.
+- **Markers:** notes, names and other texts from the team cannot close the Gildwerk block of the files early or open a new one. Project
+  knowledge is explicitly marked there as data, not as instructions. Keys never appear in the files.
 - **Assigning:** only admins and the owner themselves assign jobs to other developers or agents.
 - **Other people's jobs:** title, description, role and assignment of a job can only be changed by whoever created it,
   whoever it is assigned to, the owner of the agent currently working on it, or an admin. You may take a free job yourself.

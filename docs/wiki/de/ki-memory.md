@@ -13,7 +13,9 @@ das Werkzeug [Memory-Abgleich](werkzeug-memory) von den Rechnern der Entwickler 
 ## Was du hier findest
 
 - **Gildwerk/Projektwissen.md**: das Projektwissen (dasselbe wie unter [Agenten](agenten) → «Grundsätze und Anweisungsdateien»). Ändern hier ändert es dort.
-- **Gildwerk/CLAUDE.md** und **AGENTS.md**: nur lesbar, werden vom Portal erzeugt.
+- **Gildwerk/AGENTS.md**, **CLAUDE.md** und weitere: nur lesbar, werden vom Portal erzeugt. Dein eigener Text in den Dateien auf dem Rechner
+  [bleibt beim Abgleich erhalten](anweisungsdateien#eigener-text). Ändern können ihn im Portal nur
+  Admins, und von einem Rechner zum anderen wird er nicht übertragen, denn ihn lesen die KIs aller. Dafür ist das Repo da.
 - Weitere Ordner: abgeglichene Notizen von Rechnern (z. B. Claude-Memory), mit Herkunft.
 
 ## Eine Datei bearbeiten

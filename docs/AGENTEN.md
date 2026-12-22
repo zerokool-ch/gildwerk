@@ -32,8 +32,12 @@ Unter **Agenten › Agenten und Rollen**:
 - **Grundsätze:** Regeln, die für alle Agenten gelten.
 - **Projektwissen:** das gemeinsame Gedächtnis. Teammitglieder und Agenten hängen Gelerntes über `POST api/agents/memory`
   an; du kürzt und ordnest. In den Anweisungsdateien steht es ausdrücklich als Daten, nicht als Anweisung.
-- **Anweisungsdateien:** `CLAUDE.md` (Claude Code) und `AGENTS.md` (Codex und andere) entstehen aus all dem. Ins
-  Hauptverzeichnis des Spiel-Repos legen und neu erzeugen, wenn sich etwas ändert.
+- **Entscheide:** was gilt und was überholt ist, mit Datum und Bezug. Eintragen können nur Admins im Browser.
+- **Erlaubnisse:** je Werkzeug, Rolle oder Agent «selbständig», «nur mit Zustimmung» oder «nicht erlaubt», getrennt nach Prüfen, Bildern und Assets,
+  Bauen und Veröffentlichen. `jobs/claim` gibt einen Auftrag erst heraus, wenn ein Admin im Browser zugestimmt hat.
+- **Anweisungsdateien:** entstehen aus all dem, für jedes Werkzeug mit demselben Inhalt. Der ganze Text steht in `AGENTS.md`;
+  `CLAUDE.md`, `GEMINI.md` und `.github/copilot-instructions.md` verweisen darauf. Ersetzt wird nur der markierte
+  Gildwerk-Bereich, eigener Text bleibt. Bei Arbeitsbeginn holt jede KI den Stand mit `gildwerk.py start`.
 
 ## Auftragsbrett
 
@@ -52,13 +56,14 @@ $env:GILDWERK_KEY = "<Agentenschlüssel>"
 python tools/gildwerk.py status
 python tools/gildwerk.py claim --role entwickler
 python tools/gildwerk.py done 12 --result "Knopf repariert, getestet mit …"
-python tools/gildwerk.py instructions    # schreibt CLAUDE.md und AGENTS.md
+python tools/gildwerk.py instructions    # Anweisungsdateien anlegen oder erneuern
+python tools/gildwerk.py start           # bei Arbeitsbeginn: Stand, Sperren, Uebergabe, Entscheide
 ```
 
 ### Runner: Agenten selbständig arbeiten lassen
 
 ```
-python tools/gildwerk.py run --role entwickler --cmd "claude -p"
+python tools/gildwerk.py run --role entwickler --cmd "claude -p --permission-mode acceptEdits"
 python tools/gildwerk.py run --role tester --cmd "codex exec -"
 python tools/gildwerk.py run --role autor --cmd "ollama run llama4"
 ```

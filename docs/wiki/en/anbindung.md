@@ -11,13 +11,13 @@ ticks the boxes itself; only the next open step is expanded.
 ![The connection page with its steps](bild:anbindung)
 
 1. **Create game key**: this allows your game to send bugs and ideas to this project. The key you just created then appears
-   right away in the job and the PowerShell test of step 2, and the step shows "done" at once.
-2. **Build the reporting feature into the game**: choose your engine, copy the ready-made job (prompt) and let Claude Code or Codex
-   build it in; sample code and a PowerShell test are included. Details: [Connect the game](spiel-anbinden).
-3. **Connect AI agents**: every developer connects their own agents with their own key. Fastest with the button
-   **Connect my agent** (see [Connect your own agent](agenten#verbinden)). This is also where you find the MCP address and the
-   commands for Claude Code and the Chief CLI.
-4. **Install tools**: download the packages for Windows and for Mac/Linux with installer (see [Tools](werkzeuge)).
+   right away in the job you can copy in step 2, and the step shows "done" at once.
+2. **Build the reporting feature into the game**: choose your engine and click **Send as AI job to the agent team** (or copy the job).
+   **Send test report** checks whether reports arrive. Sample code is included. Details: [Connect the game](spiel-anbinden).
+3. **Connect AI agents**: every developer connects their own agents with their own key. The button
+   **Connect my agent** does it without commands (see [Connect your own agent](agenten#verbinden)). The MCP address and
+   commands are folded away under **Rather do it by hand with commands**.
+4. **Install tools**: you switch on all tools with tick boxes in the Gildwerk window (see [Tools](werkzeuge)).
 5. **Set up measuring**: play time, AI usage, working time and expenses (see [below](#messen-einrichten)).
 6. **More AI access** (admins only): ChatGPT, Gemini, Claude Desktop … (see [below](#ki-zugaenge)).
 
@@ -77,10 +77,12 @@ The card **Recommended extensions** is below the steps. It holds the **Handoff m
 it writes a `HANDOFF.md` with the state of work (goal, done, open, decisions, pitfalls, next step). The next session – or
 another agent – continues right there.
 
-1. **Download ZIP** (also included in the tool packages for Windows and Linux/Mac, folder `extras/handoff-mod`).
-2. Unpack the ZIP and run the commands shown in the terminal (**Copy commands**).
-3. Work as usual. Before stopping run `python gildwerk.py uebergabe` – the handover then appears in the portal under
+1. In the [Gildwerk window](agenten#fenster), under **More tools**, tick **Handovers** and click **Apply**. The mod then applies only in your
+   game's folder.
+2. Work as usual. With the rule below, your agent reports the handover before it stops; it then appears in the portal under
    [Handovers](changelog-uebergaben#handoff).
+
+Doing it by hand still works: the ZIP and the commands are folded away in the card.
 
 **"Handover" rule in the instruction files** (only admins change it, on from the start): it is part of CLAUDE.md and AGENTS.md
 and tells the agents to write a HANDOFF.md before stopping, report it and ask for a handover for them at the start.

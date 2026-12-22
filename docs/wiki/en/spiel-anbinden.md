@@ -23,10 +23,11 @@ Gildwerk comes with templates for **Unreal Engine 5** (C++), **Unity** (2021.3 a
 **job** (prompt) for AI tools such as Claude Code or Codex.
 
 1. Open the robot menu at the top right and choose **Connection**.
-2. Carry out the step **Create game key** and copy the key (for testing only).
-3. In the step **Build the reporting feature into the game**, choose your engine and **Copy prompt**. Address and key are already filled in.
-4. Paste the job into Claude Code or Codex **in your game's folder**. The AI builds in the template, compiles and fixes whatever doesn't fit.
-5. Use the **test report** (PowerShell command on the same page) to check whether the portal accepts reports.
+2. Carry out the step **Create game key** (for testing only).
+3. In the step **Build the reporting feature into the game**, choose your engine and click **Send as AI job to the agent team**. A [connected agent](agenten#verbinden) builds in
+   the template, compiles and fixes whatever doesn't fit. This job contains no key.
+4. Without a connected agent: **Copy job** and paste it into Claude Code or Codex **in your game's folder**.
+5. Click **Send test report**. If it arrives, the portal accepts reports; you find it under **Game ideas** and can delete it.
 6. Start the game, press F8, send a bug. The Connection page ticks off the step by itself.
 
 > [!NOTE]
@@ -47,7 +48,9 @@ Gildwerk comes with templates for **Unreal Engine 5** (C++), **Unity** (2021.3 a
 | **Crash** (`kind: "crash"` with `signature`) | Same signature = same bug; further crashes are added as comments |
 | **Play time** | Appears in the [Statistics](statistik) and in the [Cockpit](cockpit) |
 
-## Trying it out with curl
+## Advanced: trying it out with curl
+
+For your own engines and scripts. Otherwise the button **Send test report** is enough.
 
 In PowerShell (`curl.exe`), replace the address and key:
 

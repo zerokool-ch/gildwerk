@@ -130,6 +130,9 @@ Zwei Werkzeuge:
 - `portal_overview` – listet die Endpunkte mit Zweck und zeigt, mit welchem Konto gearbeitet wird.
 - `portal_request` – ruft einen Endpunkt auf (`method`, `path`, optional `body`), mit den Rechten des Kontos.
 
+Das Werkzeug `work_start` gehört an den Anfang jeder Arbeit: Es liefert kurz den Stand, Sperren, die letzte Übergabe und die
+Entscheide des Projekts.
+
 Nicht erreichbar über MCP: Anmelden, Abmelden, Registrieren. Datei-Uploads (Bilder, Builds) gehen nur über die REST-Schnittstelle.
 
 ## 8. Sicherheit

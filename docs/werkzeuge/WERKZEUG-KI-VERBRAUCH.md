@@ -5,6 +5,9 @@ Anfragen und Tokens je Tag und Modell, die Arbeitszeit der Claude-Code-Sitzungen
 des Codex-Kontingents.
 Nur Zahlen verlassen den Rechner, keine Inhalte deiner Gespräche.
 
+**Am einfachsten:** im [Gildwerk-Fenster](https://wikigw.zerokool.ch/de/agenten.html#fenster) den Haken **KI-Verbrauch melden** setzen und auf **Übernehmen** klicken.
+Die Einstellungen und Befehle hier sind für Fortgeschrittene.
+
 **Wer braucht es:** jeder Entwickler mit KI-Abo, damit die Statistik zeigt, was die KIs im Projekt verbraucht haben.
 Es reicht dein eigener Schlüssel (kein Spielschlüssel): Die Zahlen zählen für dich und deine Teamrolle und erscheinen unter
 Statistik › KI-Nutzung. Auch mit einem Agenten-Schlüssel zählen sie für **dich** (Person), nicht für den Agenten: Was ein

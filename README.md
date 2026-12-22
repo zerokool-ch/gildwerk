@@ -46,7 +46,7 @@ your own game, rename and give your own logo.
 |---|---|
 | 🧩 **No dependencies** | One Python program (`server.py`) plus the `static` folder. Standard library only, no Node, no build step, SQLite instead of a database server. |
 | 🖥️ **Runs anywhere** | Windows, Linux, macOS, as a Docker container or on Unraid. |
-| 🤖 **Agents as team members** | Roles, a generator for whole AI teams, AI jobs with four-eyes review, `CLAUDE.md` and `AGENTS.md` at the push of a button. |
+| 🤖 **Agents as team members** | Roles, a generator for whole AI teams, AI jobs with four-eyes review, one source for all AI tools (`AGENTS.md`, `CLAUDE.md`, `GEMINI.md` …) and a list of the decisions that apply. |
 | 🔌 **Open connections** | MCP endpoint (`/api/mcp`), REST API with an OpenAPI description (`/api/openapi.json`), chief CLI for the command line. |
 | 🎮 **Game connection** | Templates for Unreal Engine 5, Unity and Godot 4: bugs, ideas and crashes straight from the game. |
 | 🌍 **Bilingual** | German and English, switchable with one click; the default follows the browser language. |
@@ -114,23 +114,16 @@ Every area has its own article in the **[wiki](https://wikigw.zerokool.ch/en/)**
 
 Three ways, all with the same result: Gildwerk is running and a **setup link** is waiting for you.
 
-### A. Plain Python
+### A. Double-click – recommended
 
-Requirement: **Python 3.10 or newer** (`python --version`). On Windows, tick «Add python.exe to PATH» when installing from
-[python.org](https://www.python.org/downloads/).
+1. [Download Gildwerk as a ZIP](https://github.com/zerokool-ch/gildwerk/archive/refs/heads/main.zip) and unzip it completely.
+2. Double-click in the folder: **Gildwerk-starten.cmd** (Windows), **Gildwerk-starten.command** (Mac) or **gildwerk-starten.sh** (Linux).
+3. A small window opens, the portal starts, and the browser opens the setup.
 
-```bash
-git clone https://github.com/zerokool-ch/gildwerk.git
-cd gildwerk
-```
+<img src="docs/wiki/bilder/en/portal-fenster.webp" alt="The Gildwerk portal window" width="560">
 
-- **Windows:** double-click `standalone\start.bat`
-- **Linux, macOS:** `sh standalone/start.sh`
-
-The window shows the setup link (`…/#/einladung/…`); the same link is in `standalone/data/ERSTER-ADMIN.txt`.
-Without further settings the portal is reachable only on this computer. Others on your network? First set `K9_URL` in the
-start file to your computer's address, e.g. `http://192.168.1.20:8090` (then it is reachable on the network too), and open the
-port in the firewall. → [Wiki: Installing on your own computer](https://wikigw.zerokool.ch/en/installation-lokal.html)
+If Python is missing, the file offers to install it on Windows. In the window you also choose whether others on the same network can open
+the portal, and you save backups. → [Wiki: Installation on your own computer](https://wikigw.zerokool.ch/en/installation-lokal.html)
 
 ### B. Docker Compose
 
@@ -229,21 +222,12 @@ before they appear in `CLAUDE.md` and `AGENTS.md`.
 
 ### 5 · Connect the agent
 
-On the agent, click **Generate key** and copy it right away – it is shown only once. The dialog shows ready-made commands.
-With the chief CLI from the `tools` folder (PowerShell):
+Click **Connect** on the agent, double-click the start file, confirm in the portal, choose the game folder. The small **Gildwerk window**
+checks whether your AI program is installed and signed in, and puts the instruction files into the game folder.
 
-```powershell
-$env:GILDWERK_URL = "http://localhost:8090"
-$env:GILDWERK_KEY = "<your agent key>"
-python gildwerk.py instructions     # fetch CLAUDE.md and AGENTS.md
-python gildwerk.py stand            # who works on what, what is open
-```
+<img src="docs/wiki/bilder/en/gildwerk-fenster.webp" alt="The Gildwerk window on your computer" width="480">
 
-Or via MCP straight in Claude Code:
-
-```bash
-claude mcp add --transport http gildwerk http://localhost:8090/api/mcp --header "X-Api-Key: <your agent key>"
-```
+Commands for your own scripts are in the wiki under [Chief CLI](https://wikigw.zerokool.ch/en/chef-cli.html).
 
 > [!WARNING]
 > A key is like a password: never put it in code, a repository, chat or screenshots.
@@ -261,14 +245,9 @@ and **priority**, save. The next matching agent picks it up.
 
 ### 7 · Start the runner
 
-The **runner** fetches jobs, hands them to your AI tool and reports the result – in a loop, with a heartbeat every minute:
-
-```bash
-python gildwerk.py run --role entwickler --cmd "claude -p"
-```
-
-For a local model e.g. `--cmd "ollama run llama4"`. Easier still is the installer (**Connection → Install tools**), which
-sets up the runner, test player, memory sync and more helpers.
+The **runner** fetches jobs, hands them to your AI tool and reports the result. In the Gildwerk window, tick **Work on AI jobs
+automatically** and click **Apply**. It then runs in the background, even after a restart. You switch on the test player, memory sync
+and more helpers in the same window.
 
 → [Runner](https://wikigw.zerokool.ch/en/werkzeug-runner.html) · [Tools on your computer](https://wikigw.zerokool.ch/en/werkzeuge.html)
 

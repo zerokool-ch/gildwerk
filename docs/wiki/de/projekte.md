@@ -38,7 +38,7 @@ Der Assistent führt in **sechs Schritten** durch alles, was ein Projekt braucht
 1. **KI-Team**: Engine wählen und entweder mit einem Klick das **Standard-Team** (Chef, Entwicklung, Test, Prüfung) anlegen
    oder mit dem [Generator](rollen-generator) selbst zusammenstellen.
 2. **Spiel anbinden**: Spielschlüssel erzeugen und die Meldefunktion einbauen (siehe [Spiel anbinden](spiel-anbinden)).
-3. **Anweisungsdateien**: `CLAUDE.md` und `AGENTS.md` automatisch oder von Hand in den Spielordner bringen (siehe [Anweisungsdateien](anweisungsdateien)).
+3. **Anweisungsdateien**: `AGENTS.md`, `CLAUDE.md` und die Dateien für andere KI-Werkzeuge automatisch oder von Hand in den Spielordner bringen (siehe [Anweisungsdateien](anweisungsdateien)).
 4. **Team einladen**: Leute direkt im Assistenten einladen oder einen Link erzeugen (siehe [Team](team)).
 5. **Messen einrichten**: Spielzeit, KI-Nutzung, Arbeitszeit und Ausgaben für Cockpit und Statistik (siehe [Spielzeit messen](spielzeit-messen) und [KI-Nutzung](ki-nutzung)).
 6. **Zusammenfassung**: Was erledigt ist und was noch fehlt, mit Knöpfen zum Nachholen.

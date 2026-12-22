@@ -2932,11 +2932,29 @@ html[data-theme] .gwh-chks.col, .gwh-chks.col { min-height: 0; margin: 0; backgr
 .r4-me .pop-h small { display: block; color: var(--low); font-size: 12px; font-weight: 400; }
 .r4-me .pop-h { display: block; }
 .r4-tools { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 8px; }
-.r4-tool { display: grid; gap: 4px; text-align: left; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel2); color: var(--text); cursor: pointer; }
+html[data-theme] .r4-tool { display: grid; justify-content: start; justify-items: start; gap: 4px; text-align: left; padding: 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel2); color: var(--text); cursor: pointer; }
 .r4-tool small { color: var(--mid); font-weight: 400; }
 .r4-tool.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-ring); }
 .r4-live { display: flex; align-items: center; gap: 10px; padding: 12px; border: 1px dashed var(--line); border-radius: 10px; }
 .r4-live.ok { border-style: solid; border-color: var(--good); }
+.r4-live.frage { border: 2px solid var(--accent); }
+.r4-zahl { font-size: 34px; font-weight: 700; letter-spacing: .12em; font-variant-numeric: tabular-nums; }
+.r4-wahl { border: 0; padding: 0; margin: 0; display: grid; gap: 6px; min-width: 0; }
+.r4-wahl legend { padding: 0; margin-bottom: 6px; font-weight: 600; }
+.r4-wer { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--panel2); cursor: pointer; }
+.r4-wer.on { border-color: var(--accent); }
+.r4-wer input { flex: none; width: auto; margin: 0; }
+.r4-wer span { display: grid; min-width: 0; }
+.r4-wer small { color: var(--mid); }
+.r4-tun { display: grid; gap: 16px; margin: 0; padding-left: 22px; }
+.r4-tun li > * + * { margin-top: 6px; }
+.gw-weg ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.gw-weg li { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; }
+.gw-weg li.cur { border-color: var(--accent); }
+.gw-weg li.ok { opacity: .7; }
+.gw-weg li .grow { min-width: 200px; }
+.gw-weg p { margin: 2px 0 0; }
+.r3-mehr-b { padding: 4px 14px 14px; }
 .r4-hint { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 14px; border-left: 3px solid var(--accent); }
 .r4-hint p { margin: 2px 0 0; }
 .r4-hint-ic { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: var(--panel2); color: var(--accent); flex: none; }
@@ -3451,6 +3469,35 @@ html .sf-legend { min-width: 0; padding: 0 2px; }
   .lk-row .row.right { justify-content: flex-start; }
   .lk-own { grid-template-columns: 1fr auto auto; }
   .lk-own input[type="text"]:first-child { grid-column: 1 / -1; }
+}
+
+/* <gw-quelle> Anweisungsdateien je Werkzeug, Entscheide */
+.qf-list, .en-list { display: grid; gap: 8px; }
+.qf-row { display: grid; grid-template-columns: 22px minmax(0, 1fr) auto; gap: 6px 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel2); }
+.qf-row.off .qf-what { opacity: .7; }
+.qf-tick { text-align: center; color: var(--good); }
+.qf-row.off .qf-tick { color: var(--mid); }
+.qf-what { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.qf-what b, .qf-what small { overflow-wrap: anywhere; }
+.qf-does ul { margin: 4px 0; padding-left: 20px; }
+.en-row { display: grid; gap: 6px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel2); min-width: 0; }
+.en-row.old .en-text { color: var(--mid); text-decoration: line-through; text-decoration-thickness: 1px; }
+.en-h { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; }
+.en-acts { display: flex; flex-wrap: wrap; justify-content: flex-end; margin-left: auto; }
+/* <gw-ki-stufen> Erlaubnisse der KIs */
+.ks-ask { display: grid; gap: 6px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel2); min-width: 0; overflow-wrap: anywhere; }
+.ks-bell { display: grid; gap: 8px; padding: 10px 14px; border-bottom: 1px solid var(--line); }
+.ks-text { margin: 0; white-space: pre-line; max-height: 7.5em; overflow: auto; }
+.ks-job { margin-bottom: 14px; }
+.ks-tab select { min-width: 0; width: 100%; }
+.ks-log { margin: 0; padding-left: 18px; display: grid; gap: 6px; }
+@media (max-width: 760px) { .ks-ziel { display: none; } }
+.en-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; }
+.en-old { display: grid; gap: 6px; max-height: 200px; overflow: auto; }
+.en-old .check { display: flex; align-items: flex-start; gap: 8px; }
+@media (max-width: 700px) {
+  .qf-row { grid-template-columns: 22px minmax(0, 1fr); }
+  .qf-row .row.right { grid-column: 2; justify-content: flex-start; }
 }
 
 /* <gw-braingraph> Braingraph */

@@ -4,6 +4,9 @@
 which game settings and what is recorded. The pickup on the test computer fetches released jobs, starts your **player
 command** for every run and reports result and findings back. A finding becomes a bug at the press of a button.
 
+**The easiest way:** in the [Gildwerk window](https://wikigw.zerokool.ch/en/agenten.html#fenster), tick **More tools › A.I test player** and click **Apply**.
+The settings and commands here are advanced.
+
 **Who needs it:** the computer where the game runs for tests. It needs an agent key of an account with the **A.I test player** page (no admin needed).
 
 ## Requirements

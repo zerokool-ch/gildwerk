@@ -1,6 +1,7 @@
 .git
 data
 standalone/data
+standalone/data-*
 **/__pycache__
 *.pyc
 *.db

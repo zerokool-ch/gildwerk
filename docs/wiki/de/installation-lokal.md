@@ -2,62 +2,62 @@
 titel: Installation auf dem eigenen Rechner
 thema: start
 reihenfolge: 2
-kurz: Gildwerk ohne Docker auf Windows, macOS oder Linux starten – Schritt für Schritt.
-stichworte: installieren, Windows, Mac, Linux, Python, start.bat, lokal, Port, systemd
+kurz: Gildwerk auf Windows, macOS oder Linux mit einem Doppelklick installieren – ohne Befehle.
+stichworte: installieren, Doppelklick, Gildwerk-starten, Fenster, Autostart, Windows, Mac, Linux, Python, start.bat, lokal, Port, systemd
 ---
-Gildwerk ist ein einziges Python-Programm. Du brauchst nur **Python 3.10 oder neuer** – keine Datenbank, kein Node, keine Zusatzpakete.
-
-## Was du brauchst
-
-- Einen Rechner mit Windows, macOS oder Linux.
-- Python ab Version 3.10 (der Server nutzt neuere Sprachmittel). So prüfst du es in der Eingabeaufforderung (Windows) oder im Terminal (Mac, Linux):
-
-```
-python --version
-```
-
-> [!HINWEIS]
-> Kommt eine Fehlermeldung, installiere Python von [python.org](https://www.python.org/downloads/). Unter Windows beim
-> Installieren unbedingt **«Add python.exe to PATH»** ankreuzen. Unter Linux heisst der Befehl oft `python3`.
+Herunterladen, doppelklicken, fertig: Befehle brauchst du dafür keine.
 
 ## Schritt für Schritt
 
-1. **Herunterladen:** Auf der Projektseite «Code → Download ZIP» wählen und die ZIP-Datei entpacken, zum Beispiel nach `C:\Gildwerk`.
-2. **Adresse einstellen:** Die Datei `standalone/start.bat` (Windows) bzw. `standalone/start.sh` (Mac, Linux) mit einem Texteditor öffnen.
-   Wichtig ist die Zeile `K9_URL`: Das ist die Adresse, unter der **deine Leute** das Portal öffnen. Daraus entstehen die Einladungslinks.
-   - Nur du auf diesem Rechner: `http://localhost:8090` (Vorgabe) passt. Das Portal ist dann **nur auf diesem Rechner**
-     erreichbar, nicht aus dem Netz.
-   - Andere im selben Netz: die Adresse deines Rechners, z. B. `http://192.168.1.20:8090`. Zeigt `K9_URL` auf eine Adresse im
-     Netz, ist das Portal auch im Netz erreichbar.
-3. **Starten:** Unter Windows `standalone\start.bat` doppelklicken. Auf Mac und Linux im Terminal `sh standalone/start.sh` eingeben.
-4. Im Fenster erscheint ein **Einrichtungslink** (`…/#/einladung/…`). Diesen Link im Browser öffnen.
-   Derselbe Link steht auch in der Datei `standalone/data/ERSTER-ADMIN.txt`.
-5. Der [Einrichtungs-Assistent](erster-start) führt dich durch Admin-Konto, Name, Logo und Farbe.
+1. **Herunterladen:** [Gildwerk als ZIP](https://github.com/zerokool-ch/gildwerk/archive/refs/heads/main.zip) laden und **ganz entpacken**, zum Beispiel nach `C:\Gildwerk`
+   (Windows: Rechtsklick auf die Datei, **Alle extrahieren**).
+2. **Doppelklicken** im entpackten Ordner:
+   - Windows: **Gildwerk-starten.cmd** (Windows zeigt oft nur «Gildwerk-starten»)
+   - Mac: **Gildwerk-starten.command**
+   - Linux: **gildwerk-starten.sh**
+3. Das Fenster **Gildwerk-Portal** geht auf, das Portal startet, und dein Browser öffnet die Einrichtung.
+4. Der [Einrichtungs-Assistent](erster-start) führt dich durch Admin-Konto, Name, Logo und Farbe.
 
-Das Portal läuft, solange das Fenster offen ist. Beenden mit [[Strg+C]] oder das Fenster schliessen.
+![Das Fenster Gildwerk-Portal](bild:portal-fenster)
+
+Das Portal läuft im Hintergrund weiter, auch wenn du das Fenster schliesst. Ein Doppelklick auf dieselbe Datei öffnet es wieder.
+
+> [!HINWEIS]
+> **Fehlt Python?** Gildwerk braucht Python 3.10 oder neuer. Unter Windows bietet die Startdatei an, es zu installieren; du sagst nur Ja.
+> Auf Mac und Linux sagt sie dir, was fehlt.
+>
+> **Windows warnt vor der Datei?** Das ist bei heruntergeladenen Dateien normal: **Weitere Informationen**, dann **Trotzdem ausführen**.
+> **Mac:** beim ersten Mal Rechtsklick auf die Datei, dann **Öffnen**.
+
+## Was du im Fenster tun kannst {#fenster}
+
+| Knopf oder Haken | Was passiert |
+|---|---|
+| **Portal öffnen**, **Stoppen**, **Portal starten** | Öffnet das Portal im Browser, hält es an oder startet es |
+| **Nur ich, auf diesem Rechner** / **Auch andere im gleichen Netz** | Bestimmt, wer das Portal erreicht. Das Fenster zeigt die Adresse für die anderen |
+| **Portal nach dem Anmelden am Rechner von selbst starten** | Autostart ein oder aus |
+| **Sicherung speichern …**, **Zurückspielen …** | Alle Daten in eine Datei sichern oder daraus wiederherstellen (siehe [Sichern](sichern-aktualisieren)) |
+| **Eigene Adresse …** | Zum Beispiel `https://portal.beispiel.ch`, wenn ein Reverse-Proxy davor steht. Daraus entstehen die Einladungslinks |
+| **Symbol anlegen** | Verknüpfung auf dem Schreibtisch |
 
 ## Andere im Netz zulassen
 
-Ein neues Portal ist zuerst **nur auf diesem Rechner** erreichbar (`127.0.0.1`). Das Startfenster sagt beim Start, was gilt,
-z. B. «Erreichbar: nur auf diesem Rechner». So öffnest du es für andere:
-
-- `K9_URL` auf die Adresse setzen, die die anderen eintippen (z. B. `http://192.168.1.20:8090`), und das Portal neu starten.
-  Dann ist es auch im Netz erreichbar. Alternativ im [Portal-Assistenten](erster-start#portal-assistent) unter **Portal**
-  **Im Netz erreichbar** wählen oder `K9_HOST=0.0.0.0` setzen; beides gilt nach dem Neustart.
-- In der Firewall des Rechners den Port (Vorgabe **8090**) für eingehende Verbindungen freigeben.
-
-![Erreichbarkeit im Portal-Assistenten](bild:portal-erreichbarkeit)
-
-> [!HINWEIS]
-> Bestehende Installationen bleiben, wie sie waren: Zeigt `K9_URL` schon auf eine Adresse im Netz, ist das Portal weiter im
-> Netz erreichbar. Nur wer `K9_URL` auf `localhost` hat und das Portal trotzdem aus dem Netz benutzt, setzt nach dem Update
-> `K9_HOST=0.0.0.0` oder wählt im Assistenten **Im Netz erreichbar**.
+Wähle im Fenster **Auch andere im gleichen Netz**. Gildwerk startet neu und zeigt die Adresse, die du weitergibst, zum Beispiel
+`http://192.168.1.20:8090`. Fragt die Windows-Firewall nach, erlaube den Zugriff für **private Netzwerke**.
 
 > [!WARNUNG]
 > Das Portal spricht selbst nur HTTP. Soll es aus dem **Internet** erreichbar sein, gehört ein Reverse-Proxy mit HTTPS davor
 > (z. B. Caddy, Nginx Proxy Manager oder ein Tunnel). Mehr dazu unter [Sicherheit und Rechte](sicherheit-rechte).
 
-## Dauerhaft laufen lassen (Linux mit systemd)
+## Für Fortgeschrittene: ohne Fenster {#ohne-fenster}
+
+Auf einem Server ohne Bildschirm startest du das Portal mit `sh standalone/start.sh` oder unter Windows mit `standalone\start.bat`. Beide
+gibt es weiterhin. Den Einrichtungslink findest du dann im Startfenster und in `standalone/data/ERSTER-ADMIN.txt`. Hast du bisher `start.bat`
+benutzt, übernimmt das neue Fenster deine Daten und die Adresse: `start.bat` schliessen, **Gildwerk-starten** doppelklicken.
+
+![Erreichbarkeit im Portal-Assistenten](bild:portal-erreichbarkeit)
+
+### Dauerhaft laufen lassen (Linux mit systemd)
 
 Lege die Datei `/etc/systemd/system/gildwerk.service` an:
 

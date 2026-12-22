@@ -30,7 +30,7 @@ import urllib.parse
 import urllib.request
 
 HOME = os.path.join(os.path.expanduser("~"), ".gildwerk")
-TOOLS = ("runner", "bruecke", "testspieler", "memory", "ki-verbrauch", "gesamtbild", "testrechner")
+TOOLS = ("anweisungen", "runner", "bruecke", "testspieler", "memory", "ki-verbrauch", "gesamtbild", "testrechner")
 
 HELP_EN = """Gildwerk: shared settings of the tools (standard library only).
 
@@ -121,10 +121,33 @@ def utf8_console():
 
 
 # ---------------------------------------------------------------- Datei
+def profile():
+    """Alle gespeicherten Verbindungen: {Profil: Einstellungen}; "" ist config.json."""
+    out = {}
+    for f in sorted(os.listdir(HOME)) if os.path.isdir(HOME) else []:
+        m = re.fullmatch(r"config(?:-([A-Za-z0-9_.-]{1,40}))?\.json", f)
+        if m:
+            c = load(os.path.join(HOME, f))
+            if c.get("url") and c.get("key"):
+                out[m.group(1) or ""] = c
+    return out
+
+
+def profil_fuer(ordner):
+    """<gw-helfer> Im Ordner eines verbundenen Spiels gilt dessen Verbindung (der naechstliegende Ordner gewinnt), sonst config.json."""
+    weg, best = os.path.normcase(os.path.realpath(ordner)), ("", "")
+    for name, c in profile().items():
+        o = os.path.normcase(os.path.realpath(str(c["spielordner"]))) if c.get("spielordner") else ""
+        if o and (weg == o or weg.startswith(o.rstrip(os.sep) + os.sep)) and len(o) > len(best[0]):
+            best = (o, name)
+    return best[1]
+
+
 def config_path(profile=None):
     if os.environ.get("GILDWERK_CONFIG"):
         return os.path.abspath(os.path.expanduser(os.environ["GILDWERK_CONFIG"]))
-    profile = profile if profile is not None else (os.environ.get("GILDWERK_PROFILE") or "")
+    if profile is None:
+        profile = os.environ["GILDWERK_PROFILE"] if "GILDWERK_PROFILE" in os.environ else profil_fuer(os.getcwd())
     profile = re.sub(r"[^A-Za-z0-9_.-]", "", profile)[:40]
     return os.path.join(HOME, "config-%s.json" % profile if profile else "config.json")
 
@@ -278,9 +301,10 @@ def yes(prompt, default=False):
 
 TOOL_QUESTIONS = {
     # Werkzeug: [(Feld, Frage DE, Frage EN, Vorgabe)]
+    "anweisungen": [("ordner", "Ordner deines Spiels (nur dort werden CLAUDE.md, AGENTS.md usw. angepasst)", "Folder of your game (CLAUDE.md, AGENTS.md etc. are only changed there)", "")],
     "runner": [("ordner", "Ordner deines Spiel-Repos (dort arbeitet der Agent)", "Folder of your game repo (the agent works there)", ""),
                ("role", "Rolle der Auftraege (z. B. entwickler, leer = alle)", "Role of the jobs (e.g. entwickler, empty = all)", "entwickler"),
-               ("cmd", "KI-Befehl (bekommt den Auftrag als Eingabe)", "AI command (gets the job as input)", "claude -p")],
+               ("cmd", "KI-Befehl (bekommt den Auftrag als Eingabe)", "AI command (gets the job as input)", "claude -p --permission-mode acceptEdits")],
     "bruecke": [("ordner", "Arbeitsordner (leer = Benutzerordner)", "Working folder (empty = home)", ""),
                 ("bots", "Modelle als kennung=Befehl, mehrere mit ; trennen", "Models as id=command, separate several with ;", "claude=claude -p")],
     "testspieler": [("ordner", "Ordner deines Spiel-Repos", "Folder of your game repo", ""),
@@ -297,7 +321,8 @@ TOOL_QUESTIONS = {
                     ("cmd", "Befehl, der einen Testlauf startet (z. B. das Spiel mit Testoptionen)", "Command that starts a test run (e.g. the game with test options)", ""),
                     ("log", "Protokolldatei des Spiels mit Messpunkten (leer = Ausgabe des Befehls)", "Log file of the game with measurements (empty = command output)", "")],
 }
-TOOL_LABEL = {"runner": ("Runner (Agent erledigt Auftraege)", "Runner (agent works on jobs)"),
+TOOL_LABEL = {"anweisungen": ("Anweisungsdateien aktuell halten", "Keep instruction files up to date"),
+              "runner": ("Runner (Agent erledigt Auftraege)", "Runner (agent works on jobs)"),
               "bruecke": ("Storybauer-Bruecke", "Story builder bridge"),
               "testspieler": ("A.I Testspieler-Abholer", "A.I test player pickup"),
               "memory": ("Memory-Abgleich", "Memory sync"),

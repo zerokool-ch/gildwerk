@@ -4,6 +4,9 @@
 page: status, duration, frames per second, units, stalls and counted errors. At the end it reports «fertig» (done),
 «fehler» (error) or «abgebrochen» (aborted).
 
+**The easiest way:** in the [Gildwerk window](https://wikigw.zerokool.ch/en/agenten.html#fenster), under **More tools**, choose the game for the test rig and click **Start test run**.
+Everything else here is advanced.
+
 **Who needs it:** whoever runs performance or endurance tests. It needs an agent key of an account with the **Test rig** page (no admin needed).
 
 ## Requirements

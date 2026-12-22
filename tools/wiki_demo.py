@@ -43,6 +43,8 @@ class Client:
 
     def call(self, m, path, body=None, raw=None, ctype=None):
         hdr = {"X-K9": "1"}
+        if getattr(self, "key", ""):  # als Agent mit Schluessel
+            hdr["X-Api-Key"] = self.key
         if self.project:
             hdr["X-K9-Project"] = self.project
         data = None
@@ -378,6 +380,36 @@ def main():
             f.write(b"MZ demo starter placeholder")
     # Storybauer-Brücke meldet sich (eingebaute Verbindung «Storybauer-Brücke»).
     adm.call("POST", "storybauer/bridge/poll", {"models": [{"id": "claude", "label": "Claude"}]})
+    # ---------- Entscheide und Fassung der Anweisungen je Agent <gw-quelle>
+    if not (adm.call("GET", "decisions") or {}).get("items"):
+        alt = adm.call("POST", "decisions", {"day": "2026-09-14", "text": L("Figuren entstehen im Editor der Engine.", "Characters are made in the engine's editor."), "ref": L("Treffen im September", "September meeting")})
+        for day, text, ref, ers in (
+                ("2026-10-02", L("Der Leuchtturm bleibt in jedem Kapitel sichtbar.", "The lighthouse stays visible in every chapter."), L("Kapitel 1", "Chapter 1"), []),
+                ("2026-11-20", L("Texte im Spiel immer auf Deutsch und Englisch.", "In-game texts always in German and English."), "", []),
+                ("2026-12-12", L("Figuren entstehen in Blender. Der Editor der Engine baut nur noch Level.", "Characters are made in Blender. The engine's editor only builds levels."),
+                 L("KI-Auftrag #4", "AI job #4"), [alt["id"]] if alt else [])):
+            adm.call("POST", "decisions", {"day": day, "text": text, "ref": ref, "ersetzt": ers})
+        fassung = (adm.call("GET", "agents/files") or {}).get("fassung")
+        for who, ver in (("jonas", (fassung, "k-0a1b2c3d4e")), ("lena", (fassung,))):
+            c = clients.get(who)
+            mine = [x for x in (c.call("GET", "agents") or {}).get("agents", []) if x.get("mine")] if c else []
+            for x, v in zip(sorted(mine, key=lambda y: y["id"]), ver):
+                bot = Client(a.url)
+                bot.key = (c.call("POST", "agents/%d/key" % x["id"], {}) or {}).get("key", "")
+                bot.call("GET", "agents/start?fassung=" + v)
+    # ---------- Erlaubnisse der KIs und eine offene Anfrage <gw-ki-stufen>
+    if not (adm.call("GET", "ki-stufen") or {}).get("aktiv"):
+        adm.call("POST", "ki-stufen", {"standard": {"pruefen": "frei", "gestalten": "frei", "bauen": "frei", "veroeffentlichen": "zustimmung"}, "regeln": [
+            {"ziel": "werkzeug", "wert": "codex", "stufen": {"pruefen": "frei", "gestalten": "frei", "bauen": "zustimmung", "veroeffentlichen": "zustimmung"}},
+            {"ziel": "rolle", "wert": "pruefer", "stufen": {"pruefen": "frei", "gestalten": "frei", "bauen": "nicht", "veroeffentlichen": "nicht"}}]})
+        cx = adm.call("POST", "agents", {"name": "Codex", "role": "entwickler", "provider": "codex"})
+        jb = adm.call("POST", "jobs", {"title": L("Ladezeit im Hafen verkürzen", "Shorten the loading time in the harbour"), "role": "entwickler", "agent_id": cx["id"],
+                                       "body": L("Die Texturen des Hafens erst laden, wenn der Spieler in der Nähe ist. Fertig, wenn der Start unter 5 Sekunden bleibt.",
+                                                 "Only load the harbour textures when the player is close. Done when starting takes less than 5 seconds.")}) if cx else None
+        bot = Client(a.url)
+        bot.key = (adm.call("POST", "agents/%d/key" % cx["id"], {}) or {}).get("key", "") if jb else ""
+        if bot.key:
+            bot.call("POST", "jobs/claim", {})
     print("Demodaten fertig.")
 
 

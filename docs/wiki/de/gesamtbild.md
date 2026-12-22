@@ -13,9 +13,13 @@ Testberichte – und schreibt daraus eine Zusammenfassung. Geschrieben wird es v
 ## Pflicht: einen Agenten verbinden {#verbinden}
 
 Ohne verbundenen Agenten ist **Neu analysieren** gesperrt; die Seite zeigt dann die Karte **Agent verbinden – Pflicht für das
-Gesamtbild** mit zwei Wegen:
+Gesamtbild**:
 
 ![Die Karte «Agent verbinden» beim Gesamtbild](bild:gesamtbild-verbinden)
+
+Setze im [Gildwerk-Fenster](agenten#fenster) unter **Weitere Werkzeuge** den Haken **Gesamtbild** und klicke auf **Übernehmen**. Es nutzt dein KI-Abo.
+
+Für Fortgeschrittene gibt es in der Karte unter **Lieber von Hand mit Befehlen** zwei Wege:
 
 - **(a) KI-Abo über die Kommandozeile**: `python tools/gildwerk_gesamtbild.py --dauernd --cmd "claude -p"` (oder mit Codex `--cmd "codex exec -"`).
 - **(b) API-Schlüssel**: Schlüssel in der Umgebung setzen und `python tools/gildwerk_gesamtbild.py --dauernd --api anthropic`

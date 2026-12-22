@@ -23,10 +23,11 @@ Gildwerk bringt Vorlagen für **Unreal Engine 5** (C++), **Unity** (ab 2021.3) u
 **Auftrag** (Prompt) für KI-Werkzeuge wie Claude Code oder Codex.
 
 1. Oben rechts das Roboter-Menü öffnen und **Anbindung** wählen.
-2. Schritt **Spielschlüssel erzeugen** ausführen und den Schlüssel kopieren (nur zum Testen).
-3. Im Schritt **Meldefunktion ins Spiel einbauen** deine Engine wählen und **Auftrag kopieren**. Adresse und Schlüssel sind schon eingesetzt.
-4. Den Auftrag in Claude Code oder Codex **im Ordner deines Spiels** einfügen. Die KI baut die Vorlage ein, kompiliert und behebt, was nicht passt.
-5. Mit der **Probemeldung** (PowerShell-Befehl auf derselben Seite) prüfen, ob das Portal Meldungen annimmt.
+2. Schritt **Spielschlüssel erzeugen** ausführen (nur zum Testen).
+3. Im Schritt **Meldefunktion ins Spiel einbauen** deine Engine wählen und **Als KI-Auftrag ans Agenten-Team senden** klicken. Ein [verbundener Agent](agenten#verbinden) baut die
+   Vorlage ein, kompiliert und behebt, was nicht passt. In diesem Auftrag steht kein Schlüssel.
+4. Ohne verbundenen Agenten: **Auftrag kopieren** und in Claude Code oder Codex **im Ordner deines Spiels** einfügen.
+5. **Testmeldung senden** klicken. Kommt sie an, nimmt das Portal Meldungen an; du findest sie unter **Spielideen** und kannst sie löschen.
 6. Spiel starten, F8 drücken, Bug senden. Die Anbindung hakt den Schritt selbst ab.
 
 > [!HINWEIS]
@@ -47,7 +48,9 @@ Gildwerk bringt Vorlagen für **Unreal Engine 5** (C++), **Unity** (ab 2021.3) u
 | **Absturz** (`kind: "crash"` mit `signature`) | Gleiche Kennung = gleicher Bug; weitere Abstürze werden als Kommentar angehängt |
 | **Spielzeit** | Erscheint in der [Statistik](statistik) und im [Cockpit](cockpit) |
 
-## Ausprobieren mit curl
+## Für Fortgeschrittene: ausprobieren mit curl
+
+Für eigene Engines und Skripte. Sonst genügt der Knopf **Testmeldung senden**.
 
 In PowerShell (`curl.exe`), Adresse und Schlüssel ersetzen:
 

@@ -4,15 +4,24 @@
 KI-Werkzeug (z. B. Claude Code) und meldet dessen Antwort als Ergebnis zurück (Status «prüfen»). So arbeitet ein Agent auf
 deinem Rechner, in deinem Spiel-Repo, mit deinem KI-Abo – auch wenn du nicht davorsitzt.
 
+**Am einfachsten:** im [Gildwerk-Fenster](https://wikigw.zerokool.ch/de/agenten.html#fenster) den Haken **KI-Aufträge selbständig erledigen** setzen und auf **Übernehmen** klicken.
+Die Einstellungen und Befehle hier sind für Fortgeschrittene.
+
 **Wer braucht es:** jeder Entwickler, der Agenten arbeiten lässt. Mehrere Entwickler: jeder seinen eigenen Runner, siehe
 [Mehrere Entwickler](../ANLEITUNG-WERKZEUGE.md).
+
+**Gut zu wissen:** Der Runner läuft, bis du ihn beendest (Ctrl+C). Er holt jede Minute offene Aufträge deiner Rolle und lässt deine KI
+sie ausführen; das verbraucht dein Abo oder Guthaben. Mit `--once` erledigt er nur einen einzigen Auftrag.
+
+**Zustimmung:** Haben Admins unter Agenten › Erlaubnisse «nur mit Zustimmung» eingestellt, meldet der Runner «Wartet auf die Zustimmung»
+und holt den Auftrag, sobald ein Admin zugestimmt hat. Verwende dafür den eigenen Schlüssel des Agenten.
 
 ## Voraussetzungen
 
 - Werkzeuge installiert ([Anleitung](../ANLEITUNG-WERKZEUGE.md), Schritte 1 bis 5).
 - Dein KI-Werkzeug ist installiert und angemeldet. Test im Terminal: `claude -p "Sag Hallo"` antwortet mit einem Gruss.
 - Dein Spiel-Repo liegt auf dem Rechner (dort arbeitet der Agent).
-- Einmal im Spiel-Repo die Anweisungsdateien holen: `python ~/.gildwerk/werkzeuge/gildwerk.py instructions` (schreibt CLAUDE.md und AGENTS.md; oder den [Memory-Abgleich](WERKZEUG-MEMORY.md) laufen lassen).
+- Einmal im Spiel-Repo die Anweisungsdateien holen: `python ~/.gildwerk/werkzeuge/gildwerk.py instructions` (legt AGENTS.md, CLAUDE.md … an, eigener Text darin bleibt; oder den [Memory-Abgleich](WERKZEUG-MEMORY.md) laufen lassen).
 
 ## Einrichten
 
@@ -66,8 +75,8 @@ Was dein Agent darf, entscheidest du mit den Optionen deines KI-Werkzeugs. Gib i
 | Was du siehst | Was tun |
 |---|---|
 | Auftrag bleibt «offen» | Läuft der Runner (Fenster bzw. Aufgabe)? Stimmt die Rolle? Ist der Auftrag im richtigen Projekt? |
-| «Befehl konnte nicht gestartet werden» | Das KI-Werkzeug ist nicht installiert oder nicht im Suchpfad. Im Terminal `claude --version` testen. |
-| «Der Agent ist mit Code 1 beendet» | KI-Werkzeug nicht angemeldet oder Kontingent aufgebraucht. Im Terminal `claude -p "Hallo"` testen. Der Auftrag ist wieder «offen». |
+| Auftrag springt zwischen «übernimmt» und «offen», «Befehl konnte nicht gestartet werden» oder «KI-Programm nicht gefunden» | Das KI-Programm fehlt; die Claude-App allein genügt nicht. Gildwerk-Fenster öffnen, **Installieren** und danach **Anmelden** klicken. Ab 1.3.0 holt der Runner in diesem Fall gar keinen Auftrag mehr. |
+| «Der Agent ist mit Code 1 beendet» | KI-Werkzeug nicht angemeldet oder Kontingent aufgebraucht. Im Gildwerk-Fenster auf **Anmelden** klicken. Der Auftrag ist wieder «offen»; der Runner wartet nach jedem Fehler länger, bis er es neu versucht (30 Sekunden bis 15 Minuten). |
 | Agent wartet auf eine Erlaubnis | Im Runner kann niemand «Ja» klicken: Option wie `--permission-mode acceptEdits` ergänzen. |
 | «Zeitlimit … überschritten» | Grosser Auftrag: `runner.timeout` erhöhen oder den Auftrag aufteilen. |
 | Zwei Agenten machen dasselbe | Kann nicht passieren: Ein Auftrag wird nur einmal übernommen. Gleiche Rolle = Arbeit wird geteilt. |

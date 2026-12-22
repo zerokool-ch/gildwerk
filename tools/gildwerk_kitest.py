@@ -48,7 +48,7 @@ def play(job, cmd, nr):
     env = dict(os.environ, GILDWERK_KITEST=path)
     t0 = time.time()
     try:
-        p = subprocess.run(shlex.split(cmd, posix=os.name != "nt"), input=json.dumps(payload, ensure_ascii=False), capture_output=True,
+        p = subprocess.run(cmd if os.name == "nt" else shlex.split(cmd), input=json.dumps(payload, ensure_ascii=False), capture_output=True,
                            text=True, encoding="utf-8", env=env, timeout=int(s.get("dauer") or 900) + 120)
         out, err, code = p.stdout.strip(), p.stderr.strip(), p.returncode
     except subprocess.TimeoutExpired:

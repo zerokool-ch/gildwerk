@@ -5,6 +5,9 @@ mit welchen Spiel-Einstellungen und was aufgezeichnet wird. Der Abholer auf dem 
 startet für jeden Durchlauf deinen **Spieler-Befehl** und meldet Ergebnis und Auffälligkeiten zurück. Aus einer
 Auffälligkeit wird auf Knopfdruck ein Bug.
 
+**Am einfachsten:** im [Gildwerk-Fenster](https://wikigw.zerokool.ch/de/agenten.html#fenster) den Haken **Weitere Werkzeuge › A.I Testspieler** setzen und auf **Übernehmen** klicken.
+Die Einstellungen und Befehle hier sind für Fortgeschrittene.
+
 **Wer braucht es:** der Rechner, auf dem das Spiel für Tests läuft. Es braucht einen Agenten-Schlüssel eines Kontos mit der Seite **A.I Testspieler** (kein Admin nötig).
 
 ## Voraussetzungen

@@ -66,6 +66,9 @@ SHOTS = [
     ("testplan", "test", 900, None),
     ("testrechner", "testrechner", 900, None),
     ("sperren", "sperren", 1000, None),
+    ("entscheide", "entscheide", 900, "(async()=>{await new Promise(r=>setTimeout(r,600));const b=document.querySelectorAll('.seg button')[2];if(b)b.click();await new Promise(r=>setTimeout(r,300));return !!b})()"),  # <gw-quelle>
+    ("anweisungsdateien", "agenten/dateien", 1000, "(async()=>{await new Promise(r=>setTimeout(r,1200));const s=document.querySelector('.qf-list');if(s)s.closest('section').scrollIntoView({block:'center'});window.__gwKeep=1;await new Promise(r=>setTimeout(r,300));return !!s})()"),
+    ("ki-erlaubnisse", "agenten/erlaubnisse", 1000, None),  # <gw-ki-stufen>
     ("kitest", "kitest", 1000, None),
     ("story", "story", 900, None),
     ("story-ideen", "story/ideen", 900, None),
@@ -95,7 +98,7 @@ SHOTS = [
     ("agenten-menue", "agenten/uebersicht", 900, "(async()=>{const b=document.querySelector('.tb-agbtn');if(b)b.click();await new Promise(r=>setTimeout(r,900));return 1})()"),
     ("agent-freigabe", "agenten", 900, "(async()=>{await new Promise(r=>setTimeout(r,600));const e=document.querySelector('.gw-sec2-pend');if(e){const c=e.closest('.card,.gw-card,tr,li')||e;c.scrollIntoView({block:'center'});window.__gwKeep=1;e.style.outline='2px solid #7dff9a';e.style.outlineOffset='4px';e.style.borderRadius='6px';}await new Promise(r=>setTimeout(r,500));return !!e})()"),
     ("rollen", "agenten/rollen", 1000, None),
-    ("generator", "agenten/rollen", 1100, GEN % "const r=document.querySelector('.r3-role[data-role=entwickler] .r3-tg');if(r)r.click();const s=document.querySelector('#r3-gen-2');if(s)s.scrollIntoView();"),  # <gw-runde3:gen>
+    ("generator", "agenten/rollen", 1100, GEN % ""),  # <gw-runde3:gen>
     ("auftragsbrett", "auftraege", 900, None),
     ("anbindung", "anbindung", 1100, None),
     ("ki-zugaenge", "anbindung/ki", 1100, "(async()=>{await new Promise(r=>setTimeout(r,1200));const e=document.getElementById('ki-zugaenge');if(e){e.open=true;const d=e.querySelector('.kz-all');if(d)d.open=true;e.scrollIntoView({block:'start'});window.scrollBy(0,-70);window.__gwKeep=1;}await new Promise(r=>setTimeout(r,600));return !!e})()"),  # <gw-kizugang:shot>
@@ -108,9 +111,9 @@ SHOTS = [
     ("gesamtbild-verbinden", "gesamtbild", 1100, None, 1440, "neues-spiel"),
     ("gesamtbild-zeitplan", "gesamtbild", 900, SCROLL % "'.r3-plan'"),
     ("abo-api", "agenten/uebersicht", 1000, "(async()=>{await new Promise(r=>setTimeout(r,800));const d=document.querySelector('details.r3-abo');if(d){d.open=true;d.scrollIntoView({block:'start'});window.scrollBy(0,-80);window.__gwKeep=1;}await new Promise(r=>setTimeout(r,400));return !!d})()"),
-    ("generator-regeln", "agenten/rollen", 1000, GEN % "document.querySelector('#r3-gen-3')&&document.querySelector('#r3-gen-3').scrollIntoView();"),
+    ("generator-regeln", "agenten/rollen", 1000, GEN % "const m=document.querySelectorAll('.r3-mehr')[1];if(m){m.open=true;m.scrollIntoView();}"),
     ("assistent-dateien", "projekte/start", 1000, WIZ % 2, 1440, "neues-spiel"),
-    ("anweisungen-sprache", "agenten/rollen", 760, GEN % "const s=document.querySelector('#r3-gen-1');if(s)s.scrollIntoView();"),  # <gw-runde4:lang>
+    ("anweisungen-sprache", "agenten/rollen", 760, GEN % "const m=document.querySelectorAll('.r3-mehr')[2];if(m){m.open=true;m.scrollIntoView();}"),  # <gw-runde4:lang>
     ("assistent-einladen", "projekte/start", 1100, WIZ % 3, 1440, "neues-spiel"),
     ("assistent-messen", "projekte/start", 1100, WIZ % 4, 1440, "neues-spiel"),
     ("assistent-zusammenfassung", "projekte/start", 1100, WIZ % 5, 1440, "neues-spiel"),
@@ -124,6 +127,8 @@ SHOTS = [
     ("agent-verbinden", "", 1000, "(async()=>{await new Promise(r=>setTimeout(r,800));const a=document.querySelector('a.tb-me');if(a)a.click();await new Promise(r=>setTimeout(r,400));"
      "const b=[...document.querySelectorAll('#r4me a,#r4me button')].find(x=>/Meinen Agenten verbinden|Connect my agent/.test(x.textContent));if(b)b.click();"
      "await new Promise(r=>setTimeout(r,800));const t=document.querySelector('.r4-tool');if(t)t.click();await new Promise(r=>setTimeout(r,400));return !!b})()"),
+    ("agent-startdatei", "agenten", 1000, "(async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),k=t=>{const b=[...document.querySelectorAll('button')].filter(x=>x.offsetParent&&t.test(x.textContent.trim())).pop();if(b)b.click();};"
+     "await w(800);k(/^(Verbinden|Neu verbinden|Connect|Reconnect|Connect again)$/);await w(1200);k(/^(Weiter|Next|Continue)$/);await w(1200);return 1})()"),  # <gw-helfer:shots>
     ("erweiterungen", "anbindung", 1000, SCROLL % "'#erweiterungen'"),
     ("asset-werkstatt", "assets/werkstatt", 1000, None),
     ("asset-werkstatt-detail", "assets/werkstatt", 1100, "(async()=>{await new Promise(r=>setTimeout(r,800));const a=[...document.querySelectorAll('a[href^=\"#/assets/werkstatt/\"]')].find(x=>/Anker|anchor/i.test(x.textContent))"

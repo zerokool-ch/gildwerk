@@ -11,7 +11,7 @@ stichworte: Glossar, Begriffe, Wörterbuch, Erklärung, Fachbegriffe
 | **Agent** | Eine KI (z. B. Claude Code, Codex, Gemini, Ollama), die Aufträge erledigt. Siehe [Agenten](agenten). |
 | **Agenten-Schlüssel** | Geheimer Schlüssel, mit dem sich ein Agent anmeldet. Hat höchstens die Rechte seines Besitzers, nie Admin-Rechte. |
 | **Anbindung** | Schritt-Assistent, der Spiel und Agenten mit dem Projekt verbindet. Siehe [Anbindung](anbindung). |
-| **Anweisungsdateien** | `CLAUDE.md` und `AGENTS.md`: Regeln und Wissen für KI-Werkzeuge. |
+| **Anweisungsdateien** | `AGENTS.md`, `CLAUDE.md` und andere: dieselben Regeln und dasselbe Wissen für alle KI-Werkzeuge. Siehe [Anweisungsdateien](anweisungsdateien). |
 | **Asset** | Datei des Spiels, die nicht Code ist: Bild, Ton, Modell, Video. Siehe [Assets](assets). |
 | **Audit** | Prüfung des Codes durch einen KI-Agenten. Siehe [Audits](audits). |
 | **KI-Auftrag** | Arbeitspaket für KI-Agenten unter [KI-Aufträge](auftragsbrett) (früher «Auftragsbrett»), mit Rolle, Priorität und Status. Nicht zu verwechseln mit einer Aufgabe (für Menschen). |
@@ -23,6 +23,8 @@ stichworte: Glossar, Begriffe, Wörterbuch, Erklärung, Fachbegriffe
 | **Chef-CLI** | Kommandozeilen-Werkzeug `gildwerk.py`. Siehe [Chef-CLI](chef-cli). |
 | **Code-Stand** | ZIP des Quelltexts zu einem Commit, im Browser ansehbar. |
 | **Eingebaute Verbindung** | Ein schon eingerichtetes Werkzeug (z. B. Claude-Konto per SSH, Storybauer-Brücke, Testrechner), das das Portal an seinen Spuren erkennt – ohne Agent-Eintrag. Siehe [Agenten-Übersicht](agenten-uebersicht#eingebaut). |
+| **Entscheid** | Was im Projekt gilt, mit Datum und Status «gilt» oder «überholt durch …». Siehe [Entscheide](entscheide). |
+| **Erlaubnis** | Legt fest, ob eine KI etwas selbständig, nur mit Zustimmung oder gar nicht darf. Siehe [Erlaubnisse der KIs](ki-erlaubnisse). |
 | **Fassung** | Frühere Version eines Textes oder Assets, die erhalten bleibt. |
 | **Freigabe** | Bestätigung eines Admins, dass der Agent eines Mitglieds in CLAUDE.md und AGENTS.md stehen darf. Siehe [Agenten](agenten#freigabe-durch-einen-admin). |
 | **Gesamtbild** | KI-Zusammenfassung des ganzen Projekts. Siehe [Gesamtbild](gesamtbild). |

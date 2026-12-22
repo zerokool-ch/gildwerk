@@ -5,6 +5,9 @@ in the portal but through this bridge on your computer: it tells the portal whic
 questions, hands them to your AI (with the state of world dossier, story, story ideas and specification) and delivers
 the answer.
 
+**The easiest way:** in the [Gildwerk window](https://wikigw.zerokool.ch/en/agenten.html#fenster), tick **More tools › Story builder** and click **Apply**.
+The settings and commands here are advanced.
+
 **Who needs it:** one computer in the team whose AI subscription should be used for the story builder. Several bridges at
 once are not needed.
 

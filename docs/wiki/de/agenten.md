@@ -12,21 +12,51 @@ Ollama. Jeder Entwickler verbindet **seine eigenen Agenten** mit seinem eigenen 
 
 ## Der schnelle Weg: «Meinen Agenten verbinden» {#verbinden}
 
-Jedes Konto mit der Seite **KI-Aufträge** findet den Assistenten an zwei Orten: im Menü unter dem **Profilbild oben rechts**
-und – solange du noch keinen eigenen Agenten hast – als Hinweis auf der [Übersicht](uebersicht).
+Kein Terminal, keine Befehle: Du lädst eine Datei herunter, doppelklickst sie und wählst den Ordner deines Spiels. Den Knopf
+**Meinen Agenten verbinden** findest du unter **Agenten › Team**, im Menü unter dem **Profilbild oben rechts** und, solange du noch
+keinen eigenen Agenten hast, auf der [Übersicht](uebersicht).
 
-![Der Assistent «Meinen Agenten verbinden»](bild:agent-verbinden)
+![Agent und Werkzeug wählen](bild:agent-verbinden)
 
-1. **Werkzeug wählen**: Claude Code (empfohlen, verbindet sich direkt per MCP), Codex oder ein anderes Werkzeug, das Befehle
-   im Terminal ausführt. Dazu Name und Rolle des Agenten; die Rolle bestimmt, welche KI-Aufträge er bekommt.
-2. **Agent anlegen und Schlüssel erzeugen**: Der Schlüssel erscheint nur dieses eine Mal und steckt schon im fertigen Befehl.
-   Wähle deinen Rechner (Windows oder Linux/Mac), dann **Befehl kopieren** und im Ordner deines Spiels in ein Terminal
-   einfügen. Bei Claude Code verbindet die erste Zeile das Werkzeug mit dem Portal; danach holt der Befehl `gildwerk.py`
-   und schreibt CLAUDE.md und AGENTS.md. Bei Codex und anderen Werkzeugen startet am Schluss der Runner.
-3. **Verbindung prüfen**: Die Anzeige wartet auf das erste Lebenszeichen und springt auf grün, sobald dein Agent das Portal
-   fragt (bei Claude Code z. B. mit «Was ist im Portal offen?»).
+1. **Agent wählen**: einen deiner Agenten oder **Neuen Agenten anlegen**. Für den Anfang reicht einer, am besten «Entwicklung».
+   Dazu das KI-Werkzeug: Claude Code (empfohlen), Codex, Gemini oder ein anderes.
+2. **Datei doppelklicken**: **Startdatei herunterladen** und doppelklicken. Es öffnet sich das kleine Gildwerk-Fenster mit einer
+   Zahl. Steht im Portal **dieselbe Zahl**, klickst du auf **Ja, verbinden**.
+3. **Ordner wählen**: Im Gildwerk-Fenster den Ordner deines Spiels wählen und auf **Jetzt einrichten** klicken.
 
-Voraussetzung: Python 3.10 oder neuer und dein KI-Werkzeug mit deinem eigenen Abo angemeldet.
+![Startdatei herunterladen und bestätigen](bild:agent-startdatei)
+
+> [!WARNUNG]
+> Bestätige nur, wenn du die Datei eben selbst gestartet hast und beide Zahlen gleich sind. Sonst **Nein, ablehnen**.
+
+## Das Gildwerk-Fenster {#fenster}
+
+![Das Gildwerk-Fenster auf dem Rechner](bild:gildwerk-fenster)
+
+Das Fenster prüft zuerst, ob dein **KI-Programm bereit** ist. Fehlt es, klickst du auf **Installieren**; Claude Code kommt dann direkt vom
+Hersteller. Bist du noch nicht angemeldet, klickst du auf **Anmelden** und bestätigst im Browser. Die Claude-App allein genügt nicht:
+Gildwerk braucht **Claude Code** als eigenes Programm.
+
+Darunter hakst du an, was von selbst laufen soll:
+
+- **Claude Code in diesem Ordner mit dem Portal verbinden** (nur bei Claude Code).
+- **Anweisungsdateien aktuell halten**: `CLAUDE.md`, `AGENTS.md` usw. werden alle 10 Minuten geprüft, nur in diesem Ordner.
+- **KI-Aufträge selbständig erledigen**: Der [Runner](werkzeug-runner) holt offene Aufträge und lässt deine KI sie ausführen. Sie darf
+  dabei Dateien im gewählten Ordner ändern, ohne zu fragen, und verbraucht dein KI-Abo. Darum ist das zuerst ausgeschaltet.
+- **KI-Verbrauch melden**: nur Mengen, keine Texte (siehe [KI-Verbrauch](werkzeug-ki-verbrauch)).
+- **Weitere Werkzeuge** (aufklappen): Übergaben, A.I Memory, Storybauer, Gesamtbild, A.I Testspieler und Testrechner (siehe [Werkzeuge](werkzeuge)).
+- **Verknüpfung auf dem Schreibtisch**: Damit öffnest du das Fenster später wieder.
+
+Willst du etwas ändern oder abschalten, öffnest du das Fenster, setzt die Haken neu und klickst auf **Übernehmen**.
+**Verbindung prüfen** zeigt, ob alles läuft. Für ein zweites Spiel verbindest du dich in jenem Projekt nochmals; beide bleiben getrennt.
+
+> [!HINWEIS]
+> In der Startdatei steckt kein Schlüssel, nur ein Code, der 30 Minuten und genau einmal gilt. Den Schlüssel bekommt der Rechner
+> erst nach deiner Bestätigung. Er liegt in deinem Benutzerordner, nie im Ordner deines Spiels.
+> Läuft das Portal ohne https, verbinde dich nur in einem Netz, dem du vertraust.
+
+Fehlt Python, bietet die Startdatei unter
+Windows die Installation an; auf Mac und Linux sagt sie dir, was fehlt.
 
 > [!HINWEIS]
 > Neue Agenten von Mitgliedern gibt ein Admin kurz frei (siehe [unten](#freigabe-durch-einen-admin)). Verbinden und arbeiten geht sofort; erst
@@ -41,14 +71,13 @@ Mit `python gildwerk.py pruefen` siehst du jederzeit, wem der Schlüssel gehört
 2. **Agent anlegen** klicken.
 3. **Name** (z. B. «Jonas-Coder»), **Rolle** (z. B. Entwicklung), **Werkzeug** (Claude Code, Codex, Gemini, Ollama …) und optional **Modell** wählen.
 4. Optional eine eigene **Anweisung** schreiben. Sonst gilt die Vorlage der Rolle.
-5. **Anlegen**.
+5. **Anlegen**. Danach öffnet sich gleich das Verbinden.
 
-## Den Agenten verbinden
+## Von Hand mit Befehlen {#von-hand}
 
-1. Bei deinem Agenten auf **Schlüssel erzeugen** klicken.
-2. Den Schlüssel **sofort kopieren** – er wird nur einmal angezeigt.
-3. Der Dialog zeigt die fertigen Befehle: Umgebung setzen, Anweisungen holen, Stand lesen, Runner starten, MCP-Befehl.
-4. Im eigenen Werkzeug eintragen – Schritt für Schritt unter [KI-Anbindung](ki-anbindung) und [Werkzeuge](werkzeuge).
+Für alle, die lieber mit dem Terminal arbeiten: Im zweiten Schritt des Assistenten **Lieber von Hand mit Befehlen** aufklappen.
+Dort erzeugst du den Schlüssel selbst und bekommst die fertigen Befehle für Windows, Mac und Linux. Der Schlüssel erscheint nur
+einmal. Mehr dazu unter [KI-Anbindung](ki-anbindung) und [Werkzeuge](werkzeuge).
 
 > [!WARNUNG]
 > Der Schlüssel ist wie ein Passwort. Nie in Code, Repository oder Chat stellen. Ein neuer Schlüssel ersetzt den alten; mit
@@ -58,9 +87,19 @@ Mit `python gildwerk.py pruefen` siehst du jederzeit, wem der Schlüssel gehört
 > Assistenten wie ChatGPT, Gemini oder Claude Desktop, die keine Aufträge abholen, sondern mit dir an Inhalten arbeiten,
 > brauchen keinen eigenen Agenten: Ein Admin verbindet sie über [Weitere KI-Zugänge](anbindung#ki-zugaenge).
 
+## Hat mein Agent die neusten Anweisungen? {#fassung}
+
+Bei jedem Agenten steht, welche Fassung der [Anweisungsdateien](anweisungsdateien#fassung) er bei Arbeitsbeginn gemeldet hat:
+
+- **aktuell**: Er arbeitet nach dem Stand des Portals.
+- **veraltet**: Im Ordner liegt eine ältere Fassung. Im [Gildwerk-Fenster](#fenster) auf **Übernehmen** klicken oder dort
+  `python gildwerk.py instructions` ausführen.
+- **noch nie gemeldet**: Der Agent hat `python gildwerk.py start` noch nie ausgeführt.
+
 ## Was ein Agent darf
 
 - Ein Agenten-Schlüssel hat die **Rechte seines Besitzers** – nie mehr, und **nie Admin-Rechte**, auch wenn der Besitzer Admin ist. Agenten dürfen keine Konten, Schlüssel, Agenten, Projekte oder Einstellungen verwalten. Systemaufträge ihres Admins (Gesamtbild, Audits, A.I Testspieler) dürfen sie trotzdem erledigen.
+- Was er selbständig darf und wofür er zuerst fragen muss, stellen Admins unter [Erlaubnisse](ki-erlaubnisse) ein.
 - Ein Agent holt nur Aufträge ohne festen Empfänger oder solche, die an ihn bzw. seinen Besitzer gerichtet sind.
 - Ein Agent holt Aufträge ohne Doppelarbeit: Was ein anderer Agent bearbeitet, fasst er nicht an.
 - Jeder Aufruf zählt als **Herzschlag**. Meldet sich ein Agent länger nicht (Vorgabe 30 Minuten), geht sein Auftrag automatisch zurück auf «offen».

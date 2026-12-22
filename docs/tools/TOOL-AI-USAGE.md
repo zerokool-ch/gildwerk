@@ -4,6 +4,9 @@
 and tokens per day and model, the working time of the Claude Code sessions, your own time spent prompting and the state of the Codex quota. Only numbers
 leave the computer, never the content of your conversations.
 
+**The easiest way:** in the [Gildwerk window](https://wikigw.zerokool.ch/en/agenten.html#fenster), tick **Report AI usage** and click **Apply**.
+The settings and commands here are advanced.
+
 **Who needs it:** every developer with an AI subscription, so the statistics show what the AIs used in the project.
 Your own key is enough (not a game key): the numbers count for you and your team role and appear under
 Statistics › AI usage. Even with an agent key they count for **you** (the person), not for the agent: what an agent uses

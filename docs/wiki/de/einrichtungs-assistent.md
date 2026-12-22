@@ -8,7 +8,7 @@ stichworte: Einrichtungs-Assistent, Assistent, Projekt einrichten, Schritte, erl
 Der **Einrichtungs-Assistent** führt durch alles, was ein Projekt braucht. Du bleibst dabei immer auf derselben Seite:
 Einladen, Formulare und Vorschauen öffnen sich im Assistenten selbst oder als Fenster darüber (schliessen mit [[Esc]]).
 
-![Schritt «Anweisungsdateien» im Einrichtungs-Assistenten](bild:assistent-dateien)
+![Schritt «Mein Rechner» im Einrichtungs-Assistenten](bild:assistent-dateien)
 
 ## So ist jeder Schritt aufgebaut
 
@@ -21,9 +21,10 @@ Einladen, Formulare und Vorschauen öffnen sich im Assistenten selbst oder als F
 
 ## Die sechs Schritte
 
-1. **KI-Team** (empfohlen): mit einem Klick das Standard-Team anlegen oder mit dem [Generator](rollen-generator) selbst zusammenstellen.
+1. **KI-Team** (empfohlen): Engine, Genre und Grösse wählen und das Team mit einem Klick anlegen (siehe [Generator](rollen-generator)).
 2. **Spiel anbinden** (empfohlen): Spielschlüssel erzeugen und den fertigen Auftrag deinem KI-Werkzeug geben (siehe [Spiel anbinden](spiel-anbinden)).
-3. **Anweisungsdateien** (Pflicht): `CLAUDE.md` und `AGENTS.md` in den Spielordner bringen – automatisch oder von Hand (siehe [Anweisungsdateien](anweisungsdateien)).
+3. **Mein Rechner** (Pflicht): [Meinen Agenten verbinden](agenten#verbinden) klicken, Datei doppelklicken, Spielordner wählen. `AGENTS.md`, `CLAUDE.md`
+   und die Dateien für andere KI-Werkzeuge kommen dabei von selbst. Von Hand geht es auch (siehe [Anweisungsdateien](anweisungsdateien)).
 4. **Team einladen** (freiwillig): Name, E-Mail, Sprache der Einladung und Rollen eintragen, **Einladung per Mail senden** oder **Nur Link erzeugen**.
    Darunter stehen alle Konten und offenen Einladungen. Wer allein arbeitet, klickt **Ich arbeite vorerst allein – erledigt**.
 5. **Messen einrichten** (empfohlen): drei Dinge messen, siehe unten.
@@ -46,7 +47,7 @@ Drei Dinge messen. Nur das erste braucht Arbeit am Spiel; die anderen laufen fas
 | **Ausgaben und Budget** (freiwillig) | Admin | ein Budget gesetzt ist (Formular direkt im Schritt) |
 
 Fehlt noch ein Spielschlüssel, führt **Zurück zu Schritt 2** dorthin – ein zweiter Schlüssel wird nicht erzeugt.
-Die Probe von Hand mit PowerShell steht unter **Für Fortgeschrittene**. Mehr unter [Spielzeit messen](spielzeit-messen).
+Mehr unter [Spielzeit messen](spielzeit-messen).
 
 ## Zusammenfassung
 

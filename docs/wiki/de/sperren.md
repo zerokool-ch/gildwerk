@@ -41,8 +41,9 @@ Liste, können sie aber nicht ändern.
 
 Die [Anweisungsdateien](anweisungsdateien) (`CLAUDE.md`, `AGENTS.md`) bekommen automatisch einen Abschnitt **«Parallele Sitzungen»**
 mit diesen Regeln und der Liste der Zuständigkeiten: zu Beginn Sperren und Zuständigkeiten lesen, fremde Dateien nur nach Rückfrage
-ändern, vor Editor, Paketbau, Blender oder 3D-Bestellungen die Sperre nehmen, bei «belegt» warten statt fremde Prozesse zu beenden,
+ändern, auf einem eigenen Git-Zweig arbeiten und vor dem Zusammenführen prüfen lassen, vor Editor, Paketbau, Blender oder 3D-Bestellungen die Sperre nehmen, bei «belegt» warten statt fremde Prozesse zu beenden,
 Helfern die Sperre nennen und keine Befehle, die fremde Arbeit verwerfen (`git reset --hard`, `git clean` und ähnliche).
+Die Sperren gelten für alle KI-Werkzeuge gleich, ob Claude, Codex, Gemini oder ein anderes.
 
 Mit der [Chef-CLI](chef-cli):
 

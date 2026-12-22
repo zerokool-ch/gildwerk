@@ -20,16 +20,21 @@ instructions per agent, or add an agent to this role.
 
 ![The generator](bild:generator)
 
-Click **Open generator**. A step bar at the top guides you through four sections; a click jumps there.
+Click **Assemble the team**, e.g. under **Agents › Team**. Normally it takes three choices and one click:
 
-1. **Basics**: **Engine** (Unreal, Unity, Godot, Web, other), **Genre** and **Tool for all**; quick pick **Small**, **Standard** or **Large**.
-   Plus the **language of the agent instructions** (Deutsch or English) – see [instruction files](anweisungsdateien#sprache).
-2. **Roles**: every role is a narrow row with a tick box (joins the team), short description, «x of y points» and tool.
-   **Details** opens count (1–5), tool, model, **Focus areas** and **Checklist** (preselected depending on engine and genre; the "?" explains each item).
-3. **Rules**: the learned rules in collapsed groups with «7 of 9 active» (general, engine, genre). Open a group to choose single rules.
-4. **Preview and create**: the finished **instructions** per role (collapsible, editable before creating), then **Create**. Existing agents are kept.
+1. Check **Engine**, **Genre** and **Tool for all**.
+2. Choose the size: **Small** (2 roles), **Standard** (4 roles, fits most of the time) or **Large** (9 roles).
+3. Click the green button that creates the agents and applies the rules. Existing agents are kept.
 
-The boxes are only as tall as their content; long lists stay collapsed until you need them.
+Suitable roles and rules are already set. After that you [connect your agent to your computer](agenten#verbinden).
+
+### Adjust it yourself (optional) {#anpassen}
+
+Below are three collapsed sections. You only need them if you want to change something:
+
+- **Roles**: ticked = the role joins the team. **Details** shows count (1–5), tool, model, **Focus areas** and **Checklist**; the "?" explains each item.
+- **Rules**: what applies to all agents, in groups (general, engine, genre) with «7 of 9 active».
+- **Language and preview**: the [language of the instructions](anweisungsdateien#sprache) and the finished text that goes into the files.
 
 ## Own points {#eigene-punkte}
 
@@ -53,7 +58,7 @@ for what only applies to your project, e.g. «Save games always with a version n
 
 - **Principles**: rules that apply to all agents.
 - **Project knowledge**: what every agent needs to know about the project (also under [A.I Memory](ki-memory)).
-- **CLAUDE.md** and **AGENTS.md**: instruction files for Claude Code, Codex and others – with preview and download.
+- **Instruction files** for Claude Code, Codex, Gemini and others, all with the same content – with selection, preview and download.
   Members' agents only appear there after [approval](agenten#approval-by-an-admin); their instructions are shown as a
   marked data block ("Details from …"), not as a command to other agents.
   An agent also fetches them itself with `python gildwerk.py instructions` (see [Instruction files](anweisungsdateien) and [Chief CLI](chef-cli)).

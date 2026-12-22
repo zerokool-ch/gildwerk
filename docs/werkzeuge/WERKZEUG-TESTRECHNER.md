@@ -4,6 +4,9 @@
 **Testrechner**: Status, Dauer, Bilder pro Sekunde, Einheiten, Hänger und gezählte Fehler. Am Ende meldet es «fertig»,
 «fehler» oder «abgebrochen».
 
+**Am einfachsten:** im [Gildwerk-Fenster](https://wikigw.zerokool.ch/de/agenten.html#fenster) unter **Weitere Werkzeuge** beim Testrechner das Spiel auswählen und **Testlauf starten** klicken.
+Alles Weitere hier ist für Fortgeschrittene.
+
 **Wer braucht es:** wer Leistungs- oder Dauertests fährt. Es braucht einen Agenten-Schlüssel eines Kontos mit der Seite **Testrechner** (kein Admin nötig).
 
 ## Voraussetzungen

@@ -130,6 +130,9 @@ Two tools:
 - `portal_overview` – lists the endpoints with their purpose and shows which account is in use.
 - `portal_request` – calls one endpoint (`method`, `path`, optional `body`) with the account's rights.
 
+The tool `work_start` belongs at the beginning of every piece of work: it briefly returns the status, locks, the last handover and
+the project's decisions.
+
 Not available through MCP: sign in, sign out, register. File uploads (images, builds) only work through the REST API.
 
 ## 8. Security

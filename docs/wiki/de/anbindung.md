@@ -11,13 +11,13 @@ das Portal selbst, nur der nächste offene Schritt ist aufgeklappt.
 ![Die Anbindung mit ihren Schritten](bild:anbindung)
 
 1. **Spielschlüssel erzeugen**: Damit darf dein Spiel Bugs und Ideen an dieses Projekt schicken. Der eben erzeugte Schlüssel
-   steht danach gleich im Auftrag und im PowerShell-Test von Schritt 2, und der Schritt zeigt sofort «erledigt».
-2. **Meldefunktion ins Spiel einbauen**: Engine wählen, fertigen Auftrag (Prompt) kopieren und von Claude Code oder Codex
-   einbauen lassen; Beispielcode und ein PowerShell-Test sind dabei. Details: [Spiel anbinden](spiel-anbinden).
-3. **KI-Agenten verbinden**: Jeder Entwickler verbindet eigene Agenten mit eigenem Schlüssel. Am schnellsten mit dem Knopf
-   **Meinen Agenten verbinden** (siehe [Eigenen Agenten verbinden](agenten#verbinden)). Hier stehen auch die MCP-Adresse und die
-   Befehle für Claude Code und die Chef-CLI.
-4. **Werkzeuge installieren**: Pakete für Windows sowie Mac/Linux mit Installer herunterladen (siehe [Werkzeuge](werkzeuge)).
+   steht danach gleich im kopierbaren Auftrag von Schritt 2, und der Schritt zeigt sofort «erledigt».
+2. **Meldefunktion ins Spiel einbauen**: Engine wählen und **Als KI-Auftrag ans Agenten-Team senden** (oder den Auftrag kopieren).
+   **Testmeldung senden** prüft, ob Meldungen ankommen. Beispielcode ist dabei. Details: [Spiel anbinden](spiel-anbinden).
+3. **KI-Agenten verbinden**: Jeder Entwickler verbindet eigene Agenten mit eigenem Schlüssel. Der Knopf
+   **Meinen Agenten verbinden** erledigt das ohne Befehle (siehe [Eigenen Agenten verbinden](agenten#verbinden)). MCP-Adresse und
+   Befehle stehen eingeklappt unter **Lieber von Hand mit Befehlen**.
+4. **Werkzeuge installieren**: Alle Werkzeuge schaltest du im Gildwerk-Fenster mit Haken ein (siehe [Werkzeuge](werkzeuge)).
 5. **Messen einrichten**: Spielzeit, KI-Nutzung, Arbeitszeit und Ausgaben (siehe [unten](#messen-einrichten)).
 6. **Weitere KI-Zugänge** (nur Admins): ChatGPT, Gemini, Claude Desktop … (siehe [unten](#ki-zugaenge)).
 
@@ -79,10 +79,12 @@ Die Karte **Empfohlene Erweiterungen** steht unter den Schritten. Darin liegt di
 Sitzung zu Ende, schreibt sie eine `HANDOFF.md` mit dem Arbeitsstand (Ziel, Erledigt, Offen, Entscheide, Stolpersteine,
 Nächster Schritt). Die nächste Sitzung – oder ein anderer Agent – macht genau dort weiter.
 
-1. **ZIP herunterladen** (auch in den Werkzeug-Paketen für Windows und Linux/Mac enthalten, Ordner `extras/handoff-mod`).
-2. ZIP entpacken und die angezeigten Befehle im Terminal ausführen (**Befehle kopieren**).
-3. Arbeiten wie immer. Vor dem Aufhören `python gildwerk.py uebergabe` – dann steht die Übergabe im Portal unter
+1. Im [Gildwerk-Fenster](agenten#fenster) unter **Weitere Werkzeuge** den Haken **Übergaben** setzen und **Übernehmen** klicken. Die Mod gilt dann
+   nur im Ordner deines Spiels.
+2. Arbeiten wie immer. Mit der Regel unten meldet dein Agent die Übergabe vor dem Aufhören; sie steht dann im Portal unter
    [Übergaben](changelog-uebergaben#handoff).
+
+Von Hand geht es weiterhin: ZIP und Befehle stehen in der Karte unter **Lieber von Hand mit Befehlen**.
 
 **Regel «Übergabe» in den Anweisungsdateien** (nur Admins ändern sie, von Anfang an ein): Sie steht in CLAUDE.md und
 AGENTS.md und sagt den Agenten, dass sie vor dem Aufhören eine HANDOFF.md schreiben, sie melden und beim Start nach einer

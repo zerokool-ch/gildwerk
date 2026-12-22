@@ -19,7 +19,7 @@ If the game does not report sessions yet but already reports finished **matches*
 2. An admin creates the **game key** (if there is none yet).
 3. Choose the engine (Unreal, Unity, Godot or your own engine) and give the ready **task** to your AI tool.
    It builds in the module and compiles.
-4. **Send a probe (check the connection)** – from the browser; by hand with PowerShell under «For advanced users». The probe only shows «Connection checked».
+4. **Send a probe (check the connection)** – with one click in the browser. The probe only shows «Connection checked».
 5. Start the game, play a few minutes, quit. The session appears in the statistics – only then is the subtask «Play time from the game» done.
 
 ## What the module reports

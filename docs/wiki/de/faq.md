@@ -88,13 +88,21 @@ Nein. Jeder Entwickler verbindet seine eigenen Agenten mit seinem eigenen Abo. D
 ?? Mein Agent holt keine Aufträge ab.
 Prüfe: Läuft der [Runner](werkzeug-runner)? Stimmen `GILDWERK_URL` und `GILDWERK_KEY`? Passt die **Rolle** des Agenten zur Rolle des Auftrags? Ist der Agent pausiert?
 
+?? Mein Agent meldet «Wartet auf die Zustimmung eines Admins».
+Für dieses Werkzeug, diese Rolle oder diesen Agenten gilt «nur mit Zustimmung». Ein Admin stimmt in der **Glocke** oder unter
+**Agenten › Erlaubnisse** zu, danach holt der Agent den Auftrag von allein. Siehe [Erlaubnisse](ki-erlaubnisse#zustimmen).
+
 ?? Ein Auftrag hängt in «In Arbeit».
 Meldet sich der Agent länger nicht (Vorgabe 30 Minuten), geht der Auftrag automatisch zurück auf «offen». Admins können ihn auch von Hand zurücksetzen.
 
 ?? Kann ein Agent mehr als ich?
 Nein. Ein Agenten-Schlüssel hat höchstens die Rechte seines Besitzers, nie Admin-Rechte, und darf keine Konten oder Schlüssel verwalten.
 
-?? Warum steht mein Agent nicht in CLAUDE.md?
+?? Überschreibt Gildwerk meine eigene CLAUDE.md oder AGENTS.md?
+Nein. Ersetzt wird nur der markierte Gildwerk-Bereich, dein Text davor und danach bleibt. Siehe
+[Dein eigener Text bleibt](anweisungsdateien#eigener-text).
+
+?? Warum steht mein Agent nicht in den Anweisungsdateien?
 Agenten von Konten ohne Admin-Rechte brauchen zuerst eine [Freigabe](agenten#freigabe-durch-einen-admin) durch einen
 Admin. Nach jeder Änderung an Name, Rolle, Modell oder Anweisung wartet er erneut darauf.
 
@@ -102,6 +110,21 @@ Admin. Nach jeder Änderung an Name, Rolle, Modell oder Anweisung wartet er erne
 Das ist eine **eingebaute Verbindung**: ein schon eingerichtetes Werkzeug wie das Claude-Konto per SSH, die Storybauer-Brücke oder
 ein Testrechner, das das Portal an seinen Spuren erkennt. Sie ist nur zum Lesen und bekommt keine KI-Aufträge. Siehe
 [Eingebaute Verbindungen](agenten-uebersicht#eingebaut).
+
+?? Ein KI-Auftrag springt immer zwischen «übernimmt» und «offen».
+Dem Rechner fehlt das KI-Programm, oder es ist nicht angemeldet. Die Claude-App allein genügt nicht. Öffne das
+[Gildwerk-Fenster](agenten#fenster), klicke auf **Installieren** und danach auf **Anmelden**, zuletzt auf **Übernehmen**.
+
+?? Mein Agent erledigt Aufträge, ändert aber keine Dateien.
+Ihm fehlt das Schreibrecht. Das war bei der früheren Vorgabe so. Hake im [Gildwerk-Fenster](agenten#fenster) **KI-Aufträge selbständig
+erledigen** an und klicke auf **Übernehmen**, dann wird sie ersetzt. Nur einen ganz eigenen Befehl ergänzt du selbst (siehe [Runner](werkzeug-runner)).
+
+?? Kennt eine KI auf einem anderen Rechner meine letzten Änderungen?
+Erst, wenn du sie mit git hochgeladen hast. Beim Einrichten weist dich das Gildwerk-Fenster darauf hin, wenn noch etwas fehlt.
+
+?? Brauche ich PowerShell oder die Eingabeaufforderung?
+Nein. [Portal](installation-lokal), Agenten und [Werkzeuge](werkzeuge) richtest du mit Doppelklick und Haken ein. Befehle stehen nur noch eingeklappt
+für Fortgeschrittene.
 
 ## Spiel
 

@@ -8,7 +8,7 @@ stichworte: setup wizard, wizard, set up project, steps, done, reopen, required,
 The **setup wizard** guides you through everything a project needs. You always stay on the same page: inviting, forms
 and previews open inside the wizard or as a window on top of it (close with [[Esc]]).
 
-![Step «Instruction files» in the setup wizard](bild:assistent-dateien)
+![Step «My computer» in the setup wizard](bild:assistent-dateien)
 
 ## How every step is built
 
@@ -21,9 +21,10 @@ and previews open inside the wizard or as a window on top of it (close with [[Es
 
 ## The six steps
 
-1. **AI team** (recommended): create the standard team with one click or put it together with the [generator](rollen-generator).
+1. **AI team** (recommended): choose engine, genre and size and create the team with one click (see [generator](rollen-generator)).
 2. **Connect the game** (recommended): create a game key and give the ready job to your AI tool (see [Connect your game](spiel-anbinden)).
-3. **Instruction files** (required): get `CLAUDE.md` and `AGENTS.md` into the game folder – automatically or by hand (see [Instruction files](anweisungsdateien)).
+3. **My computer** (required): click [Connect my agent](agenten#verbinden), double-click the file, choose the game folder. `AGENTS.md`, `CLAUDE.md`
+   and the files for other AI tools arrive by themselves. By hand works too (see [Instruction files](anweisungsdateien)).
 4. **Invite the team** (optional): enter name, e-mail, invitation language and roles, **Send invitation by email** or **Generate link only**.
    Below it are all accounts and open invitations. If you work alone, click **I work alone for now – done**.
 5. **Set up measuring** (recommended): measure three things, see below.
@@ -45,7 +46,7 @@ Measure three things. Only the first needs work on the game; the others run almo
 | **Expenses and budget** (optional) | admin | a budget is set (form right in the step) |
 
 If there is no game key yet, **Back to step 2** takes you there – no second key is created.
-The manual probe with PowerShell is under **For advanced users**. More in [Measure play time](spielzeit-messen).
+More in [Measure play time](spielzeit-messen).
 
 ## Summary
 

@@ -38,11 +38,11 @@ the file – re-read it before writing and change only your own parts. Others se
 
 ## What the agents know about it
 
-The [instruction files](anweisungsdateien) (`CLAUDE.md`, `AGENTS.md`) automatically get a section **«Parallele Sitzungen»**
-(parallel sessions) with these rules and the ownership list: read locks and ownership at the start, change other people's files
-only after asking, take the lock before editor, packaging, Blender or 3D orders, wait when it is taken instead of killing other
+The [instruction files](anweisungsdateien) (`CLAUDE.md`, `AGENTS.md`) automatically get a section **«Parallel sessions»**
+with these rules and the ownership list: read locks and ownership at the start, change other people's files
+only after asking, work on your own Git branch and have it reviewed before merging, take the lock before editor, packaging, Blender or 3D orders, wait when it is taken instead of killing other
 processes, tell helpers about the lock, and no commands that throw away other people's work (`git reset --hard`, `git clean`
-and similar).
+and similar). The locks apply to all AI tools alike, whether Claude, Codex, Gemini or another one.
 
 With the [lead CLI](chef-cli):
 

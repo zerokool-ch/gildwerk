@@ -14,6 +14,7 @@ Sprache im Projekt: Deutsch mit Schweizer Rechtschreibung (immer «ss», nie das
 | `tools/` | Chef-CLI `gildwerk.py` und Werkzeuge für die Rechner der Entwickler; `wiki_*.py` für das Wiki. |
 | `docs/` | Anleitungen; `docs/wiki/` ist das öffentliche Hilfe-Wiki (DE und EN). |
 | `integrations/` | Vorlagen für Unreal, Unity und Godot (Meldefunktion F8). |
+| `Gildwerk-starten.*` | Doppelklick-Dateien für das Portal (Windows, Mac, Linux); öffnen `standalone/gildwerk_portal.py` (Fenster und Hintergrunddienst). |
 | `installer/`, `standalone/` | Installer der Werkzeuge; Start-Skripte, Dockerfile, Compose, Unraid-Vorlage. |
 
 ## Prüfen

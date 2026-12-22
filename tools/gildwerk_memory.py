@@ -3,7 +3,7 @@
 
 Welche Dateien (nur *.md):
   - das Gedaechtnis von Claude Code zu diesem Repo: ~/.claude/projects/<Repo-Pfad>/memory (wenn vorhanden; --ohne-claude schaltet ab)
-  - CLAUDE.md und AGENTS.md im Repo (--repo)
+  - CLAUDE.md, AGENTS.md und GEMINI.md im Repo (--repo); den Bereich zwischen den Gildwerk-Marken aendert nur «gildwerk.py instructions»
   - weitere Ordner mit --ordner NAME=ORDNER, z. B. --ordner Cursor=.cursor/rules
 
 Wie: Je Datei merkt sich das Werkzeug den Stand des letzten Abgleichs (~/.gildwerk/). Nur auf dem Rechner geaendert: geht ins
@@ -27,7 +27,10 @@ import sys
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from gildwerk import call  # noqa: E402
+try:
+    from gildwerk import Abbruch, GW_ANFANG, GW_ENDE, GW_WORT, call, gw_einsetzen  # noqa: E402
+except ImportError:
+    sys.exit("gildwerk.py im selben Ordner fehlt oder ist aelter als dieses Werkzeug. Bitte beide neu aus dem Portal herunterladen.")
 
 HOME = os.path.join(os.path.expanduser("~"), ".gildwerk")
 MAX = 400000
@@ -42,7 +45,7 @@ def roots(a):
         if os.path.isdir(d):
             out.append({"key": "Claude", "label": "Claude · Memory", "dir": d, "files": None})
     if repo:
-        out.append({"key": "Repo", "label": "Repo · " + os.path.basename(repo), "dir": repo, "files": ["CLAUDE.md", "AGENTS.md"]})
+        out.append({"key": "Repo", "label": "Repo · " + os.path.basename(repo), "dir": repo, "files": ["CLAUDE.md", "AGENTS.md", "GEMINI.md"]})
     for spec in a.ordner or []:
         name, _, path = spec.partition("=")
         if not re.fullmatch(r"[A-Za-z0-9._-]{1,60}", name) or name == "Gildwerk" or not path:
@@ -111,14 +114,34 @@ def target(rs, path):
     return full if full.startswith(os.path.normpath(r["dir"]) + os.sep) else None
 
 
+def eigener_bereich(full, text):
+    """Der Gildwerk-Bereich kommt nie aus dem Memory: dort darf schreiben, wer kein Admin ist. Es bleibt der Bereich dieses Rechners."""
+    try:
+        with open(full, "rb") as f:
+            roh = f.read()
+    except OSError:
+        roh = b""
+    a, e = GW_ANFANG.search(roh), GW_ENDE.search(roh)
+    if a and e and a.end() < e.start():
+        return gw_einsetzen(text.encode("utf-8"), roh[a.end():e.start()].decode("utf-8"))[0].decode("utf-8")
+    if GW_WORT.search(text):
+        raise Abbruch("Gildwerk-Bereich im Memory, aber nicht auf diesem Rechner")
+    return text
+
+
 def write_file(full, text):
-    if os.path.exists(full):  # vorherige Fassung sichern
+    bom, crlf = b"", False
+    if os.path.exists(full):  # vorherige Fassung sichern, Zeilenenden und BOM behalten
+        with open(full, "rb") as f:
+            roh = f.read()
+        bom, crlf = (b"\xef\xbb\xbf" if roh.startswith(b"\xef\xbb\xbf") else b""), roh.count(b"\r\n") * 2 > roh.count(b"\n")
         backup = os.path.join(HOME, "memory-sicherung")
         os.makedirs(backup, exist_ok=True)
         shutil.copy2(full, os.path.join(backup, "%s_%s" % (time.strftime("%Y%m%d-%H%M%S"), os.path.basename(full))))
     os.makedirs(os.path.dirname(full), exist_ok=True)
-    with open(full, "w", encoding="utf-8", newline="\n") as f:
-        f.write(text)
+    text = text.replace("\r\n", "\n").lstrip("\ufeff")
+    with open(full, "wb") as f:
+        f.write(bom + (text.replace("\n", "\r\n") if crlf else text).encode("utf-8"))
 
 
 def abgleich(a, quiet=False):
@@ -147,7 +170,14 @@ def abgleich(a, quiet=False):
         full = target(rs, p["path"])
         if not full or not isinstance(p.get("content"), str) or sha(p["content"]) != p.get("sha"):
             continue
-        write_file(full, p["content"])
+        text = p["content"]
+        if p["path"].startswith("Repo/"):  # <gw-quelle:schutz>
+            try:
+                text = eigener_bereich(full, text)
+            except Abbruch as e:
+                print("Nicht uebernommen: %s (%s)" % (p["path"], e))
+                continue
+        write_file(full, text)
         st[p["path"]] = p["sha"]
         done.append(p["path"])
     for path in list(st):

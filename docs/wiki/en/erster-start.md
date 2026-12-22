@@ -40,7 +40,8 @@ and no longer opens by itself.
 6. **Finish**: overview, then **Next: set up the project** – this opens the [project setup wizard](einrichtungs-assistent).
 
 > [!NOTE]
-> You do not set the address in the browser but at start with `K9_URL` (see
+> On your own computer you set the address and who can reach the portal in the [Gildwerk portal](installation-lokal#fenster) window. Without
+> the window: set the address at start with `K9_URL` (see
 > [Installation](installation-lokal#einstellungen-beim-start)). You choose the reachability in the wizard; if `K9_HOST` is
 > set, it takes precedence. A new portal is at first reachable only on this machine.
 

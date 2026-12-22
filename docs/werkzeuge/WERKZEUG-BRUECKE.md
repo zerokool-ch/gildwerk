@@ -4,6 +4,9 @@
 Portal, sondern über diese Brücke auf deinem Rechner: Sie meldet dem Portal, welche Modelle bereitstehen, holt wartende
 Fragen ab, gibt sie deiner KI (mit dem Stand von Weltdossier, Story, Story-Ideen und Leistungsheft) und liefert die Antwort.
 
+**Am einfachsten:** im [Gildwerk-Fenster](https://wikigw.zerokool.ch/de/agenten.html#fenster) den Haken **Weitere Werkzeuge › Storybauer** setzen und auf **Übernehmen** klicken.
+Die Einstellungen und Befehle hier sind für Fortgeschrittene.
+
 **Wer braucht es:** ein Rechner im Team, dessen KI-Abo für den Storybauer benutzt werden soll. Mehrere Brücken gleichzeitig
 sind nicht nötig.
 

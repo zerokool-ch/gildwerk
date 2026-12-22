@@ -4,7 +4,10 @@ The portal runs on a server. Some things it cannot do itself, because they happe
 there, your AI subscription is signed in there (Claude Code, Codex …), the test rig runs there. Small tools handle
 this. This guide shows step by step how to set them up – no programming knowledge needed.
 
-> In short: install Python, get a key in the portal, start `install.cmd` (Windows) or `install.sh` (Mac/Linux),
+> **The easiest way does not need this guide:** in the portal, click **Agents → Connection → Set up Gildwerk on this computer**, double-click
+> the downloaded file and tick the boxes in the window. You do not need any commands.
+
+> The way with the installer, in short: install Python, get a key in the portal, start `install.cmd` (Windows) or `install.sh` (Mac/Linux),
 > answer the questions. Done. The installer does the rest.
 
 ## Which tool for what?

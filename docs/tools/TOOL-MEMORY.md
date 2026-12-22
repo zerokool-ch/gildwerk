@@ -5,6 +5,9 @@
 the portal – in both directions. All agents in the team know the same, and people can read and correct the memory in the
 portal.
 
+**The easiest way:** in the [Gildwerk window](https://wikigw.zerokool.ch/en/agenten.html#fenster), tick **More tools › A.I memory** and click **Apply**.
+The settings and commands here are advanced.
+
 **Who needs it:** every developer with agents. It needs an agent key of an account with the **Memory** page (no admin needed).
 
 ## How it syncs

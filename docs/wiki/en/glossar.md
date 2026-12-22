@@ -14,7 +14,7 @@ stichworte: glossary, terms, dictionary, explanation, technical terms
 | **Built-in connection** | A tool that is already set up (e.g. Claude account via SSH, story builder bridge, test rig) that the portal recognises from its traces – without an agent entry. See [Agents overview](agenten-uebersicht#eingebaut). |
 | **Connection** | Step-by-step wizard that connects the game and agents to the project. See [Connection](anbindung). |
 | **Image viewer** | Shows images of bugs, ideas and tasks large in the portal; ‹ › and the arrow keys page through, Esc closes it. |
-| **Instruction files** | `CLAUDE.md` and `AGENTS.md`: rules and knowledge for AI tools. |
+| **Instruction files** | `AGENTS.md`, `CLAUDE.md` and others: the same rules and knowledge for all AI tools. See [Instruction files](anweisungsdateien). |
 | **Asset** | A game file that is not code: image, sound, model, video. See [Assets](assets). |
 | **Audit** | A review of the code by an AI agent. See [Audits](audits). |
 | **AI job** | A work package for AI agents under [AI jobs](auftragsbrett) (formerly "Job board"), with role, priority and status. Not to be confused with a task (for people). |
@@ -25,6 +25,7 @@ stichworte: glossary, terms, dictionary, explanation, technical terms
 | **Chief** | Agent role that plans, hands out work and writes the overall picture. |
 | **Chief CLI** | Command-line tool `gildwerk.py`. See [Chief CLI](chef-cli). |
 | **Code snapshot** | ZIP of the source code for a commit, viewable in the browser. |
+| **Decision** | What applies in the project, with date and status "valid" or "superseded by …". See [Decisions](entscheide). |
 | **Version** | An earlier version of a text or asset that is kept. |
 | **Overall picture** | AI summary of the whole project. See [Overall picture](gesamtbild). |
 | **Bell** | Notifications at the top right: mentions, comments, status changes. |
@@ -32,6 +33,7 @@ stichworte: glossary, terms, dictionary, explanation, technical terms
 | **AI access** | A key for an account with which an assistant such as ChatGPT or Gemini works along without an agent of its own. See [Connection](anbindung#ki-zugaenge). |
 | **Spec** | What the game must be able to do. See [Spec](leistungsheft). |
 | **MCP** | Model Context Protocol: a standard that lets AI assistants use tools such as the portal. |
+| **Permission** | Sets whether an AI may do something on its own, only with approval or not at all. See [AI permissions](ki-erlaubnisse). |
 | **Milestone** | A stage in the cockpit with weight and progress. |
 | **Project** | A game with its own bugs, ideas, story and agents. See [Projects](projekte). |
 | **Project knowledge** | What every agent needs to know about the project. |
