@@ -3,7 +3,7 @@ titel: Tasks
 thema: projekt
 reihenfolge: 6
 kurz: Decisions, review items and questions with images and the related report – assigned to people or team roles, with a notification in the bell.
-stichworte: tasks, to-do, decision, review, question, assign, assignee, team role, my tasks, counter, images, image viewer, multiple choice, save and continue, waiting for Claude
+stichworte: tasks, checklist, tick off, points, does not work, to-do, decision, review, question, assign, assignee, team role, my tasks, counter, images, image viewer, multiple choice, save and continue, waiting for Claude
 ---
 **Tasks** are questions, decisions and to-dos for people on the team – small things a person has to decide or check – often raised by an AI agent or by the
 [Overall picture](gesamtbild). Every task can be assigned to a **person** or a **team role**.
@@ -19,13 +19,13 @@ stichworte: tasks, to-do, decision, review, question, assign, assignee, team rol
 | Kind | What for |
 |---|---|
 | **Decision** | Choose between options, e.g. "Should the character already appear in chapter 1?" |
-| **Review** | Look at something and tick it off, e.g. "Check the dialogues in the harbor" |
+| **Review** | Look at something and tick it off, e.g. "Check the dialogues in the harbor" – also as a [checklist](#checkliste) with many points |
 | **Question** | Answer an open question |
 
 ## Layout of the page
 
 - At the top a box with the number of **open tasks**, a **progress bar** ("3 of 8 done") and how many answers are still
-  **waiting for Claude** (not yet taken over by an agent). Next to it the tabs **Open** and **Done**, below them the areas
+  **waiting for Claude** (not yet taken over by an agent). Next to it the tabs **Open**, [Checklist](#checkliste) and **Done**, below them the areas
   (e.g. "Story", "Bugs") with their number of open tasks. At most 12 areas are shown
   (those with the most open tasks first); **More** opens the rest.
 - **On the left** the list, ordered by group. Each row shows the kind, the assignee, linked bugs or ideas and the number of images.
@@ -59,6 +59,25 @@ stichworte: tasks, to-do, decision, review, question, assign, assignee, team rol
 Under **Done** you see your decision, who made it when and whether it was **taken over by Claude** or is still
 **waiting for Claude**. **Reopen** brings a task back.
 
+## Checklist: tick off many points {#checkliste}
+
+If there is a lot to check, open the **Checklist** tab. It shows all points to check on one page, each with its own box.
+
+![The checklist: every point can be ticked off separately](bild:aufgaben-checkliste)
+
+1. Look at a point and click its **box**. The tick is saved at once, so you can stop at any time and carry on later.
+2. If something does not work, choose **Does not work** and briefly write what you noticed.
+3. New points are added to the same list. Your ticks stay, and you get a notification in the **bell**.
+
+- Ticked points are folded away on your next visit ("5 points already checked"). Click a tick to remove it.
+- Once all points are checked, the task is **done** by itself. If a point is added, it is open again.
+- The AIs see for every point whether it is checked, does not work or is still open. They cannot tick points themselves. When they have fixed something, they set the point back to open.
+- "Bug 12" or "Idea 7" in a point takes you to the report with one click.
+- Your own list: choose **New checklist** and write one point per line. Add more points at the bottom with **Add**.
+
+> [!TIP]
+> Does an older review task have a long list in its text? Click **Tick off one by one**: every line becomes a point. The previous answer buttons of this task are removed.
+
 ## Raise and assign a task
 
 1. Choose **New task**.
@@ -80,3 +99,4 @@ Under **Done** you see your decision, who made it when and whether it was **take
 > People who may only "read" can still answer and tick off their own tasks. Other people's tasks are then shown read-only.
 > Agents raise tasks with `POST tasks/sync` and `assignee_role` (e.g. `story`) or `assignee_user` – see [AI connection](ki-anbindung).
 > They add images with `images` (`.jpg` files from the media folder, each with a `caption`) and multiple choice with `multi` (`true`/`false`).
+> They give the points of a checklist with `checks` and read the state with `GET tasks/checkliste`.

@@ -1382,6 +1382,10 @@ def task_fields(data, old=None):
         v["images"] = json.dumps(imgs, ensure_ascii=False)
     if "multi" in data:
         v["multi"] = 1 if data["multi"] is True else 0 if data["multi"] is False else -1
+    v.setdefault("checks", "[]")
+    if data.get("checks"):  # <gw-checkliste> Punkte zum Abhaken: immer eine Aufgabe zum Pruefen, ohne Auswahl
+        v["checks"] = json.dumps(ck_add(ck_load(v), data["checks"]), ensure_ascii=False)
+        v["kind"], v["options"] = "pruefen", "[]"
     if "position" in data:
         try:
             v["position"] = float(data["position"])
@@ -1426,7 +1430,101 @@ def task_refs(con, t, cache):
 
 
 def task_extra(con, tid, v):
-    con.execute("UPDATE tasks SET images=?, multi=? WHERE id=?", (v.get("images") or "[]", v.get("multi", -1), tid))
+    con.execute("UPDATE tasks SET images=?, multi=?, checks=? WHERE id=?", (v.get("images") or "[]", v.get("multi", -1), v.get("checks") or "[]", tid))
+
+
+# <gw-checkliste> Punkte einer Aufgabe zum Abhaken. Jeder Punkt: id, text, state ("" offen, "ok" geprueft, "nein" geht nicht), note,
+# at/by (wann, wer), processed (von einer KI uebernommen). Neue Punkte kommen dazu; ein Haken geht dabei nie verloren.
+CK_MAX = 300
+
+
+def ck_load(t):
+    try:
+        out = json.loads((t or {}).get("checks") or "[]")
+    except (TypeError, ValueError):
+        out = []
+    return [c for c in out if isinstance(c, dict) and c.get("id") and c.get("text")] if isinstance(out, list) else []
+
+
+def ck_add(alt, neu):
+    """Haengt neue Punkte an. Gleicher Text = gleicher Punkt, er bleibt samt Haken stehen."""
+    if not isinstance(neu, list):
+        raise ApiError(400, "Die Punkte müssen eine Liste sein.")
+    out, da = list(alt), {c["text"].casefold() for c in alt}
+    for x in neu:
+        text = x.get("text") if isinstance(x, dict) else x
+        if not isinstance(text, str):
+            raise ApiError(400, "Ein Punkt braucht einen Text.")
+        text = " ".join(text.split())
+        if len(text) > 1000:
+            raise ApiError(400, "Ein Punkt darf höchstens 1000 Zeichen lang sein.")
+        bild = str(x.get("image") or "").strip() if isinstance(x, dict) else ""
+        if bild and not re.fullmatch(r"[a-z0-9][a-z0-9.-]{0,80}\.jpg", bild):
+            raise ApiError(400, "Ungültiger Bildname: nur Dateien aus dem Medienordner (.jpg).")
+        if not text or text.casefold() in da:
+            continue
+        da.add(text.casefold())
+        out.append({"id": secrets.token_hex(4), "text": text, "image": bild, "state": "", "note": "", "at": "", "by": None, "processed": False})
+    if len(out) > CK_MAX:
+        raise ApiError(400, "Eine Checkliste hat höchstens %d Punkte." % CK_MAX)
+    return out
+
+
+def ck_settle(con, tid, user):
+    """Alle Punkte abgehakt = Aufgabe erledigt; ein offener Punkt oeffnet sie wieder."""
+    t = one(con, "SELECT * FROM tasks WHERE id=?", (tid,))
+    checks = ck_load(t)
+    if not checks:
+        return
+    offen = any(not c["state"] for c in checks)
+    if offen and t["status"] == "erledigt":
+        con.execute("UPDATE tasks SET status='offen', done_at=NULL, done_by=NULL, processed_at=NULL, updated_at=? WHERE id=?", (now(), tid))
+    elif not offen and t["status"] != "erledigt":
+        nein = sum(c["state"] == "nein" for c in checks)
+        con.execute("UPDATE tasks SET status='erledigt', done_at=?, done_by=?, processed_at=NULL, updated_at=? WHERE id=?", (now(), user["id"], now(), tid))
+        act(con, user, "aufgabe", "Checkliste fertig geprüft: %s%s" % (t["title"], " (%d geht nicht)" % nein if nein else ""), "#/aufgaben/checkliste")
+
+
+def ck_notify(con, t, n, uid):
+    """Hinweis in der Glocke, wenn eine bestehende Checkliste waechst."""
+    if n < 1:
+        return
+    if t["assignee_user"]:
+        ids = [t["assignee_user"]]
+    elif t["assignee_role"]:
+        ids = [x["id"] for x in rows(con, "SELECT id, team_role FROM users WHERE disabled=0") if t["assignee_role"] in tr_ids(x["team_role"])]
+    else:
+        ids = [x["id"] for x in rows(con, "SELECT id FROM users WHERE role='admin' AND disabled=0")]
+    notify(con, ids, "%d neue%s zum Abhaken: %s" % (n, "r Punkt" if n == 1 else " Punkte", t["title"]), "#/aufgaben/checkliste", skip=uid)
+
+
+def ck_stand(items):
+    """Kurzer Stand fuer KIs: was wurde neu geprueft, was geht nicht, was ist noch offen."""
+    out = {"offen": [], "neu": []}
+    for t in items:
+        for c in t.get("checks") or []:
+            x = {"task": t["id"], "ref": t["ref"], "title": t["title"], "grp": t["grp"], "id": c["id"], "text": c["text"], "state": c["state"],
+                 "note": c["note"], "at": c["at"], "by_name": c.get("by_name", "")}
+            if not c["state"]:
+                out["offen"].append(x)
+            elif not c.get("processed"):
+                out["neu"].append(x)
+    return out
+
+
+def ck_start(con, en):
+    """Zeilen fuer den Stand bei Arbeitsbeginn (unterhalb der Trennzeile: Daten von Menschen)."""
+    d = ck_stand(task_rows(con, "WHERE t.checks<>'[]'"))
+    if not d["offen"] and not d["neu"]:
+        return []
+    L = (lambda de, e: e) if en else (lambda de, e: de)
+    nein, f = [x for x in d["neu"] if x["state"] == "nein"], sec2_flat
+    out = [L("Checkliste der Menschen: %d Punkte offen, neu geprüft %d (davon %d geht nicht). Alles: GET tasks/checkliste",
+             "Checklist for people: %d points open, newly checked %d (%d of them not working). All of it: GET tasks/checkliste") % (len(d["offen"]), len(d["neu"]), len(nein))]
+    out += [L("  GEHT NICHT: ", "  NOT WORKING: ") + "%s – %s%s" % (f(x["title"], 80), f(x["text"], 160), " (%s)" % f(x["note"], 200) if x["note"] else "") for x in nein[:12]]
+    out += [L("  geprüft: ", "  checked: ") + "%s – %s" % (f(x["title"], 80), f(x["text"], 160)) for x in [x for x in d["neu"] if x["state"] == "ok"][:12]]
+    return out
+# </gw-checkliste>
 
 
 def task_rows(con, where="", args=()):
@@ -1439,6 +1537,12 @@ def task_rows(con, where="", args=()):
             except ValueError:
                 t[key] = []
         t["refs"] = task_refs(con, t, cache)
+        t["checks"] = ck_load(t)
+    if any(t["checks"] for t in out):
+        names = {r["id"]: r["display_name"] for r in rows(con, "SELECT id, display_name FROM users")}
+        for t in out:
+            for c in t["checks"]:
+                c["by_name"] = names.get(c.get("by")) or ""
     return out
 
 
@@ -1593,6 +1697,8 @@ def init_content(con, core):
         if "assignee_user" not in cols("tasks"):  # <gw-teamrollen:tacols> zustaendige Person oder Teamrolle
             con.execute("ALTER TABLE tasks ADD COLUMN assignee_user INTEGER")
             con.execute("ALTER TABLE tasks ADD COLUMN assignee_role INTEGER")
+        if "checks" not in cols("tasks"):  # <gw-checkliste> einzelne Punkte zum Abhaken
+            con.execute("ALTER TABLE tasks ADD COLUMN checks TEXT NOT NULL DEFAULT '[]'")
         # <gw-sectest:index> Zaehler in Bug- und Ideenlisten (Kommentare, Duplikate, Anhaenge, Bilder) und offene Bugs:
         # ohne Index liefen Uebersicht und Bug-Liste bei 10'000 Konten / 100'000 Beitraegen in Minuten statt Millisekunden.
         for sql in ("CREATE INDEX IF NOT EXISTS comments_ref ON comments (kind, ref_id)", "CREATE INDEX IF NOT EXISTS bugs_dup ON bugs (dup_of)",
@@ -5027,6 +5133,49 @@ def dispatch(h, con, m, parts, q, body):
             w, a = ta_mine_where(user, admin)
             items = task_rows(con) if ta_read else task_rows(con, "WHERE " + w, tuple(a))
             return 200, ta_payload(con, items, user, admin, can("aufgaben") and "aufgaben" not in readonly)  # <gw-sicherheit2:ta>
+        case ("GET", "tasks", "checkliste"):  # <gw-checkliste> kurzer Stand fuer KIs: offen, neu geprueft, geht nicht
+            w, a = ta_mine_where(user, admin)
+            return 200, ck_stand(task_rows(con, "WHERE t.checks<>'[]'" + ("" if can("aufgaben") else " AND " + w), () if can("aufgaben") else tuple(a)))
+        case ("POST", "tasks", tid, "checks"):
+            need_page("aufgaben")
+            t = one(con, "SELECT * FROM tasks WHERE id=?", (as_int(tid),)) if tid.isdigit() else one(con, "SELECT * FROM tasks WHERE ref=?", (tid,))
+            if not t:
+                raise ApiError(404, "Aufgabe nicht gefunden.")
+            v = task_fields({"checks": data.get("checks")}, t)
+            n = len(ck_load(v)) - len(ck_load(t))
+            con.execute("UPDATE tasks SET kind=?, options=?, checks=?, updated_at=? WHERE id=?", (v["kind"], v["options"], v["checks"], now(), t["id"]))
+            ck_settle(con, t["id"], user)
+            ck_notify(con, t, n, uid)
+            return 200, {"added": n}
+        case (("PATCH" | "DELETE") as wie, "tasks", tid, "checks", cid):
+            ta_edit = ta_may(need_page, "aufgaben")
+            t = one(con, "SELECT * FROM tasks WHERE id=?", (as_int(tid),)) if tid.isdigit() else one(con, "SELECT * FROM tasks WHERE ref=?", (tid,))
+            if not t:
+                raise ApiError(404, "Aufgabe nicht gefunden.")
+            if not ta_edit and (wie == "DELETE" or "processed" in data or not ta_is_mine(t, user, admin)):
+                raise ApiError(403, "Diese Seite darfst du nur lesen.")
+            checks = ck_load(t)
+            c = next((x for x in checks if x["id"] == cid), None)
+            if not c:
+                raise ApiError(404, "Diesen Punkt gibt es nicht mehr.")
+            if wie == "DELETE":
+                checks.remove(c)
+            else:
+                state = data.get("state", c["state"])
+                if state not in ("", "ok", "nein"):
+                    raise ApiError(400, "Der Stand muss leer, «ok» oder «nein» sein.")
+                if state and state != c["state"] and pf_is_key(user):  # geprueft hat nur, wer selbst hingeschaut hat
+                    raise ApiError(403, "Abhaken darf nur ein Mensch im Browser.")
+                note = S(data, "note", 1200) if "note" in data else c["note"]
+                if (state, note) != (c["state"], c["note"]):
+                    if state != c["state"]:
+                        c["at"], c["by"] = (now(), uid) if state else ("", None)
+                    c["state"], c["note"], c["processed"] = state, note, False
+                if "processed" in data:
+                    c["processed"] = bool(data["processed"]) and bool(c["state"])
+            con.execute("UPDATE tasks SET checks=?, updated_at=? WHERE id=?", (json.dumps(checks, ensure_ascii=False), now(), t["id"]))
+            ck_settle(con, t["id"], user)
+            return 200, {"ok": True, "status": one(con, "SELECT status FROM tasks WHERE id=?", (t["id"],))["status"]}
         case ("POST", "tasks", "zaehler"):
             if not admin:
                 raise ApiError(403, "Das dürfen nur Admins.")
@@ -5061,11 +5210,14 @@ def dispatch(h, con, m, parts, q, body):
                 v = task_fields(item, old)
                 au, ar = ta_assignee(con, item, old)  # <gw-teamrollen:tasync1>
                 if old:
-                    same = all(v[k] == old[k] for k in ("grp", "kind", "title", "body", "options", "link", "position", "images", "multi"))
+                    same = all(v[k] == old[k] for k in ("grp", "kind", "title", "body", "options", "link", "position", "images", "multi", "checks"))
                     if not same:
                         con.execute("UPDATE tasks SET grp=?, kind=?, title=?, body=?, options=?, link=?, position=? WHERE id=?",
                                     (v["grp"], v["kind"], v["title"], v["body"], v["options"], v["link"], v["position"], old["id"]))
                         task_extra(con, old["id"], v)
+                        if v["checks"] != old["checks"]:  # <gw-checkliste> die Liste waechst weiter, Haken bleiben
+                            ck_settle(con, old["id"], user)
+                            ck_notify(con, old, len(ck_load(v)) - len(ck_load(old)), uid)
                         changed += 1
                 else:
                     con.execute("INSERT INTO tasks (ref, grp, kind, title, body, options, link, position, created_at, updated_at) VALUES (?,?,?,?,?,?,?,?,?,?)",
@@ -5096,6 +5248,11 @@ def dispatch(h, con, m, parts, q, body):
                 note = S(data, "note", 4000)
             if data.get("status") in ("offen", "erledigt"):
                 status = data["status"]
+                offen = sum(not c["state"] for c in ck_load(v))
+                if status == "erledigt" and old["status"] != "erledigt" and offen:  # <gw-checkliste> nie ungeprueft als erledigt
+                    raise ApiError(400, "In dieser Checkliste %s noch offen." % ("ist 1 Punkt" if offen == 1 else "sind %d Punkte" % offen))
+            if data.get("processed") and ck_load(v):
+                v["checks"] = json.dumps([dict(c, processed=bool(c["state"])) for c in ck_load(v)], ensure_ascii=False)
             done_at, done_by, processed = old["done_at"], old["done_by"], old["processed_at"]
             if status == "erledigt" and old["status"] != "erledigt":
                 done_at, done_by = now(), uid
@@ -5110,6 +5267,8 @@ def dispatch(h, con, m, parts, q, body):
                         (v["grp"], v["kind"], v["title"], v["body"], v["options"], v["link"], v["position"], status, answer, note, done_at, done_by, processed, now(), old["id"]))
             task_extra(con, old["id"], v)
             ta_store(con, old, au, ar, uid, v["title"])  # <gw-teamrollen:tapatch>
+            if data.get("checks"):
+                ck_settle(con, old["id"], user)
             return 200, {"ok": True}
         case ("DELETE", "tasks", tid):
             need_page("aufgaben")  # <gw-teamrollen:chk> (vorher: nur Admins)
@@ -5430,6 +5589,7 @@ def dispatch(h, con, m, parts, q, body):
                 "builds": build_rows(con),
                 # Erledigte Aufgaben, die Claude noch nicht übernommen hat, dazu die Zahl der offenen.
                 "tasks_done": task_rows(con, "WHERE t.status='erledigt' AND t.processed_at IS NULL"),
+                "checkliste": ck_stand(task_rows(con, "WHERE t.checks<>'[]'")),
                 "tasks_open": one(con, "SELECT COUNT(*) AS n FROM tasks WHERE status='offen'")["n"],
                 "activity": rows(con, "SELECT a.kind, a.text, a.link, a.created_at, u.display_name AS author FROM activity a "
                                       "LEFT JOIN users u ON u.id=a.user_id WHERE a.created_at>? ORDER BY a.id", (since,)),
@@ -6982,6 +7142,11 @@ def anw_doc_de(con):
                   "oder `assignee_user` = Konto-Nr. oder Anzeigename (`GET %s/users`). Beispiel Story-Frage: "
                   "`{\"title\": \"…\", \"kind\": \"frage\", \"grp\": \"Story\", \"assignee_role\": \"story\"}`. Die Zuständigen bekommen einen Hinweis "
                   "in der Glocke; ohne Zuständige landet die Aufgabe wie bisher bei den Admins." % (api, api, api, api)]
+    out[-1:-1] = ["- Soll ein Mensch mehrere Dinge prüfen oder von Hand erledigen: nie als lange Liste in einen Text schreiben, sondern als Checkliste. "  # <gw-checkliste:doc>
+                  "`POST %s/tasks/sync` mit `{\"tasks\": [{\"ref\": \"pruefen-<thema>\", \"grp\": \"…\", \"title\": \"…\", \"checks\": [\"ein Punkt = eine Sache\", \"…\"]}]}`. "
+                  "Später mit demselben `ref` nur die neuen Punkte schicken: die Liste wächst weiter, Haken bleiben. Was geprüft ist, was nicht geht und was noch offen ist: "
+                  "`GET %s/tasks/checkliste`. Offene Punkte gelten als nicht geprüft. Hast du ein Ergebnis übernommen: `PATCH %s/tasks/<Nr>/checks/<id>` mit `{\"processed\": true}`; "
+                  "Bild zu einem Punkt: statt Text `{\"text\": \"…\", \"image\": \"datei.jpg\"}` (Medienordner). Ist etwas behoben, das nicht ging: `{\"state\": \"\", \"note\": \"Behoben, bitte nochmals prüfen\"}`. Selbst abhaken darfst du nie." % (api, api, api)]
     out += ["### Assets", "",  # <gw-assets>
             "- Hochladen: `PUT %s/assets/upload?path=<ordner/datei.png>&category=<Kategorie>&review=1&job=<Nr>` mit der Datei als Inhalt "
             "(gleicher Pfad = neue Fassung). Mit `review=1` oder `job` steht sie auf «zu prüfen», bis ein Mensch sie freigibt." % api,
@@ -10970,6 +11135,11 @@ def anw_doc_en(con):
                   "number from `GET %s/team-roles`) or `assignee_user` = account number or display name (`GET %s/users`). Example story question: "
                   "`{\"title\": \"…\", \"kind\": \"frage\", \"grp\": \"Story\", \"assignee_role\": \"story\"}`. The people responsible get a notice "
                   "under the bell; without anyone responsible the task goes to the admins as before." % (api, api, api, api)]
+    out[-1:-1] = ["- If a person has to check or do several things by hand, never write them as a long list in a text; use a checklist. "
+                  "`POST %s/tasks/sync` with `{\"tasks\": [{\"ref\": \"check-<topic>\", \"grp\": \"…\", \"title\": \"…\", \"checks\": [\"one point = one thing\", \"…\"]}]}`. "
+                  "Later send only the new points with the same `ref`: the list keeps growing, ticks stay. What is checked, what does not work and what is still open: "
+                  "`GET %s/tasks/checkliste`. Open points count as not checked. Once you have used a result: `PATCH %s/tasks/<no>/checks/<id>` with `{\"processed\": true}`; "
+                  "A picture for a point: `{\"text\": \"…\", \"image\": \"file.jpg\"}` (media folder) instead of text. If something that did not work is fixed: `{\"state\": \"\", \"note\": \"Fixed, please check again\"}`. You must never tick points yourself." % (api, api, api)]
     out += ["### Assets", "",
             "- Upload: `PUT %s/assets/upload?path=<folder/file.png>&category=<category>&review=1&job=<no>` with the file as the body "
             "(same path = new version). With `review=1` or `job` it stays \"to review\" until a person approves it." % api,
@@ -11740,6 +11910,8 @@ def anw_start(con, user, ag, gemeldet, can):
     out.append(L("Sperren:", "Locks:") + ("" if belegt else L(" alle frei", " all free")))
     out += ["  %s: %s, %s %d min%s%s" % (f(l["name"]), f(l["holder"], 60), L("seit", "for"), l["age_min"], L(" (abgelaufen)", " (expired)") if l["expired"] else "",
                                          " – " + f(l["note"], 120) if l["note"] else "") for l in belegt[:15]]
+    if can("aufgaben"):
+        out += ck_start(con, en)  # <gw-checkliste>
     mine = r4_ueb_mine(con, user, ag)["auftraege"]
     out += [L("Übergabe für dich: Auftrag #%d %s", "Handover for you: job #%d %s") % (j["id"], f(j["title"], 120)) for j in mine[:5]]
     letzte = None

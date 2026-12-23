@@ -4726,12 +4726,127 @@
   // Entscheide, Prüfpunkte und Fragen an einem Ort: Auswahl anklicken oder abhaken, Claude übernimmt es beim nächsten Abgleich.
   const TASK_KIND = { entscheid: [T('Entscheid'), 'hot'], pruefen: [T('Bitte prüfen'), 'cy'], frage: [T('Frage'), 'warn'] };
   let taskTab = 'offen', taskArea = '', taskAreasAll = false;
+  try { if (localStorage.getItem('gw-tasktab') === 'checkliste') taskTab = 'checkliste'; } catch (e) { /* ohne Speicher */ }
   // Bereich einer Aufgabe: der Teil der Gruppe vor dem Gedankenstrich («Story – Konzern» gehört zu «Story»).
   const areaOf = (t) => (t.grp || T('Allgemein')).split(' – ')[0];
   const storyHintText = () => (bell.story === 1 ? T('1 Story-Aufgabe wartet auf dich') : bell.story + T(' Story-Aufgaben warten auf dich'));
   let taskSel = 0;
   const TASK_PLACE = { leistungsheft: T('Leistungsheft'), welt: T('Weltdossier'), story: T('Story-Entwurf'), changelog: T('Changelog'), assets: T('Assets'), cockpit: T('Cockpit'), builds: T('Builds') };
+  // <gw-checkliste> Punkte zum Abhaken: jeder Haken wird sofort gespeichert, neue Punkte kommen an dieselbe Liste.
+  const pkNeu = new Set();  // in diesem Besuch abgehakt: bleibt an seinem Platz stehen, statt unter dem Finger zu verschwinden
+  const pkChecks = (t) => (Array.isArray(t.checks) ? t.checks : []);
+  // «Bug 12», «Bugs 274, 292» und «Idee 7» im Text eines Punktes führen direkt zur Meldung.
+  const pkText = (text) => inline(text).map((x) => (typeof x !== 'string' ? x : x.split(/((?:Bugs?|Ideen?|Ideas?)\s+\d+(?:\s*(?:,|\/|und|and|\+)\s*\d+)*)/i).map((p, i) => (i % 2 === 0 ? p
+    : p.split(/(\d+)/).map((n, j) => (j % 2 ? h('a', { href: '#/' + (/^bug/i.test(p) ? 'bugs/' : 'ideen/') + n }, n) : n))))));
+  // Aufzählung im Text einer Aufgabe erkennen: Punkte und der Text darum herum.
+  function pkParse(body) {
+    const items = [], rest = [];
+    let cur = false;
+    for (const l of (body || '').replace(/\r\n/g, '\n').split('\n')) {
+      const m = /^\s{0,3}(?:[-*•]|\d+[.)])\s+(?:\[[ xX]\]\s+)?(.+)$/.exec(l);
+      if (m) { items.push(m[1].trim()); cur = true; } else if (cur && /^\s{2,}\S/.test(l)) items[items.length - 1] += ' ' + l.trim();
+      else { cur = false; rest.push(l); }
+    }
+    return { items: items.map((x) => x.slice(0, 1000)), rest: rest.join('\n').replace(/\n{3,}/g, '\n\n').trim() };
+  }
+  // Punkte im Text, die noch nicht in der Checkliste stehen (eine KI kann den Text später erweitern).
+  const pkNeue = (t) => { const da = new Set(pkChecks(t).map((c) => c.text.toLowerCase())); return pkParse(t.body).items.filter((x) => !da.has(x.replace(/\s+/g, ' ').trim().toLowerCase())); };
+  const pkLang = (t) => (t.kind === 'pruefen' && (pkChecks(t).length || t.status !== 'erledigt') ? pkNeue(t).length : 0);
+  const pkWandeln = (t) => api('PATCH', 'tasks/' + t.id, { body: pkParse(t.body).rest, checks: pkNeue(t) });
+  const pkBody = (t) => (pkChecks(t).length && !pkLang(t) ? pkParse(t.body).rest : t.body);
+  // Eine Zeile. c: Punkt; set(state, note) speichert; extra: Zusatz rechts (z. B. Entfernen).
+  function pkRow(c, nr, may, set, extra) {
+    const li = h('li', { class: 'pkl-row' + (c.state === 'ok' ? ' ok' : c.state === 'nein' ? ' nein' : '') });
+    const box = h('input', { type: 'checkbox', checked: c.state === 'ok', disabled: !may, 'aria-label': c.text });
+    box.addEventListener('change', async () => { box.disabled = true; if (!(await set(box.checked ? 'ok' : '', c.note))) { box.checked = !box.checked; box.disabled = false; } });
+    const form = h('div', {});
+    const frage = () => {
+      if (form.firstChild) return clear(form);
+      const ta = h('textarea', { maxlength: 1200, 'aria-label': T('Was ist aufgefallen?'), placeholder: T('Was ist aufgefallen?') });
+      ta.value = c.note || '';
+      form.append(h('div', { class: 'pkl-form' }, ta, h('div', { class: 'row' }, btn(T('Geht nicht – speichern'), () => set('nein', ta.value), 'primary'),
+        btn(T('Nur Bemerkung speichern'), () => set(c.state, ta.value), 'ghost'), btn(T('Abbrechen'), () => clear(form), 'ghost'))));
+      ta.focus();
+    };
+    const info = c.state ? (c.state === 'nein' ? T('Geht nicht') : T('Geprüft')) + ' · ' + fmtDate(c.at) + (c.by_name ? ' · ' + c.by_name : '') + (c.processed ? ' · ' + T('von der KI übernommen') : '') : '';
+    add(li, [h('div', { class: 'pkl-line' },
+      h('label', { class: 'pkl-main' }, box, nr ? h('span', { class: 'pkl-nr' }, nr + '.') : null, h('span', { class: 'pkl-text' }, pkText(c.text))),
+      c.image ? h('button', { type: 'button', class: 'pkl-img', title: T('Vergrössern'), 'aria-label': T('Vergrössern'), onclick: () => showPics([{ src: 'api/media/' + c.image, cap: c.text }], 0) }, h('img', { src: 'api/media/' + c.image, alt: '', loading: 'lazy' })) : null,
+      may ? btn(c.state === 'nein' ? T('Ändern') : T('Geht nicht'), frage, 'ghost small pkl-btn') : null, extra || null),
+      info || c.note ? h('div', { class: 'pkl-info' }, info ? h('span', {}, info) : null, c.note ? h('span', { class: 'pkl-note' }, '«' + c.note + '»') : null) : null, form]);
+    return li;
+  }
+  // Die Punkte einer Aufgabe. changed(fertigGewechselt) nach jedem Speichern.
+  function pkList(t, may, edit, changed) {
+    const box = h('div', { class: 'pkl' });
+    const draw = () => {
+      const all = pkChecks(t);
+      const set = async (c, state, note) => {
+        let r;
+        if (!(await run(async () => { r = await api('PATCH', 'tasks/' + t.id + '/checks/' + c.id, { state, note: note || '' }); }))) return false;
+        if (state !== c.state) Object.assign(c, { at: state ? new Date().toISOString() : '', by_name: state ? state_name() : '' });
+        Object.assign(c, { state, note: note || '', processed: false });
+        pkNeu.add(c.id);
+        const neu = r.status !== t.status;
+        t.status = r.status;
+        draw(); changed(neu);
+        return true;
+      };
+      const row = (c) => pkRow(c, all.indexOf(c) + 1, may, (s, n) => set(c, s, n), edit ? h('button', { type: 'button', class: 'ghost small pkl-x', title: T('Punkt entfernen'), 'aria-label': T('Punkt entfernen'), onclick: async () => {
+        if (!confirm(T('Diesen Punkt entfernen?'))) return;
+        let r;
+        if (await run(async () => { r = await api('DELETE', 'tasks/' + t.id + '/checks/' + c.id); })) { all.splice(all.indexOf(c), 1); const neu = r.status !== t.status; t.status = r.status; draw(); changed(neu); }
+      } }, '×') : null);
+      const alt = all.filter((c) => c.state === 'ok' && !pkNeu.has(c.id)), da = all.filter((c) => !alt.includes(c));
+      const neuIn = h('input', { type: 'text', maxlength: 1000, 'aria-label': T('Neuer Punkt'), placeholder: T('Neuer Punkt') });
+      add(clear(box), [h('ul', { class: 'pkl-ul' }, da.map(row)),
+        alt.length ? h('details', { class: 'pkl-alt', open: !da.length && alt.length < 6 }, h('summary', {}, alt.length + (alt.length === 1 ? T(' Punkt schon geprüft') : T(' Punkte schon geprüft'))), h('ul', { class: 'pkl-ul' }, alt.map(row))) : null,
+        edit ? h('form', { class: 'row pkl-add', onsubmit: async (e) => {
+          e.preventDefault();
+          if (!neuIn.value.trim()) return;
+          if (await run(() => api('POST', 'tasks/' + t.id + '/checks', { checks: [neuIn.value] }))) {
+            const f = ((await api('GET', 'tasks')).tasks || []).find((x) => x.id === t.id), neu = f && f.status !== t.status;
+            if (f) { t.checks = f.checks; t.status = f.status; }
+            draw(); changed(neu); const i = box.querySelector('.pkl-add input'); if (i) i.focus();
+          }
+        } }, neuIn, h('button', { type: 'submit', class: 'ghost' }, T('Hinzufügen'))) : null]);
+    };
+    const state_name = () => (state.user || {}).display_name || '';
+    draw();
+    return box;
+  }
+  const pkZahl = (t) => { const c = pkChecks(t); return c.length ? [c.filter((x) => x.state).length, c.length] : [t.status === 'erledigt' ? 1 : 0, 1]; };
+  // Reiter «Checkliste»: alles, was zu prüfen ist, auf einer Seite.
+  function pkPage(tasks, open, changed) {
+    const lists = tasks.filter((t) => pkChecks(t).length), edit = canWrite('aufgaben');
+    const live = lists.filter((t) => t.status !== 'erledigt'), fertig = lists.filter((t) => t.status === 'erledigt').sort((a, b) => (b.done_at || '').localeCompare(a.done_at || ''));
+    const solo = tasks.filter((t) => t.kind === 'pruefen' && !pkChecks(t).length && t.status !== 'erledigt');
+    const card = (t) => {
+      const zahl = h('span', { class: 'muted small pkl-zahl' }), bar = h('i', {});
+      const upd = () => { const [d, n] = pkZahl(t); zahl.textContent = d === n ? T('Alles geprüft') : d + T(' von ') + n + T(' geprüft'); bar.style.width = Math.round(d * 100 / n) + '%'; };
+      upd();
+      return h('section', { class: 'card pkl-card' }, h('div', { class: 'pkl-head' }, h('div', { class: 'grow' }, h('span', { class: 'muted small' }, t.grp || T('Allgemein')), h('h2', {}, t.title)), taBadge(t), zahl,
+        btn(T('Text und Bilder') + ' →', () => open(t), 'ghost small')), h('div', { class: 'tk-bar' }, bar), pkList(t, taMay(t), edit, (neu) => { upd(); changed(neu); }));
+    };
+    const soloRow = (t) => {
+      const wahl = Array.isArray(t.options) && t.options.length, lang = pkLang(t);
+      if (wahl || lang > 1) return h('li', { class: 'pkl-row' }, h('div', { class: 'pkl-line' }, h('span', { class: 'pkl-main' }, h('span', { class: 'pkl-text' }, pkText(t.title), lang > 1 ? h('span', { class: 'muted small' }, ' · ' + lang + T(' Punkte im Text')) : null)),
+        lang > 1 && edit ? btn(T('Als Checkliste zeigen'), async () => { if (await run(() => pkWandeln(t), T('Jeder Punkt lässt sich jetzt einzeln abhaken.'))) changed(true, true); }, 'small pkl-btn') : null, btn(T('Öffnen'), () => open(t), 'ghost small pkl-btn')));
+      const c = { text: t.title, state: '', note: t.note || '', at: '' }, slot = h('div', { class: 'pkl-slot' });
+      const draw = () => { clear(slot).append(pkRow(c, 0, taMay(t), async (s, n) => {
+        if (!(await run(() => api('PATCH', 'tasks/' + t.id, { status: s ? 'erledigt' : 'offen', answer: s === 'nein' ? T('Geht nicht') : '', note: n || '' })))) return false;
+        Object.assign(c, { state: s, note: n || '', at: s ? new Date().toISOString() : '' }); t.status = s ? 'erledigt' : 'offen'; draw(); changed(true); return true;
+      }, btn(T('Öffnen'), () => open(t), 'ghost small pkl-btn'))); };
+      draw();
+      return slot;
+    };
+    return [live.map(card), solo.length ? h('section', { class: 'card pkl-card' }, h('div', { class: 'pkl-head' }, h('h2', { class: 'grow' }, T('Einzeln zu prüfen'))), h('ul', { class: 'pkl-ul' }, solo.map(soloRow))) : null,
+      live.length || solo.length ? null : h('div', { class: 'card' }, h('p', { class: 'muted' }, T('Nichts zu prüfen. Neue Punkte erscheinen hier von selbst.'))),
+      fertig.length ? h('details', { class: 'card' }, h('summary', {}, T('Fertig geprüfte Listen') + ' (' + fertig.length + ')'), h('div', { class: 'stack' }, fertig.map(card))) : null];
+  }
+  // </gw-checkliste>
   async function tasksView(main, parts) {
+    if (parts && parts[0] === 'checkliste') { taskTab = 'checkliste'; taskArea = ''; history.replaceState(null, '', '#/aufgaben'); parts = null; }
     if (parts && parts[0]) { taskArea = parts[0] === 'story' ? T('Story') : ''; history.replaceState(null, '', '#/aufgaben'); }
     const tasks = taFilter(await api('GET', 'tasks'));  // <gw-teamrollen:tav>
     const reload = async () => { await tasksView(main); loadBell(); };
@@ -4774,7 +4889,7 @@
     if (taskArea && !areas.includes(taskArea)) taskArea = '';
     const inArea = tasks.filter((t) => !taskArea || areaOf(t) === taskArea);
     const open = inArea.filter((t) => !isDone(t)), done = inArea.filter(isDone);
-    const sorted = taskTab === 'offen' ? open : done.slice().sort((a, b) => (b.done_at || '').localeCompare(a.done_at || ''));
+    const sorted = taskTab !== 'erledigt' ? open : done.slice().sort((a, b) => (b.done_at || '').localeCompare(a.done_at || ''));
     const openIn = (a) => tasks.filter((t) => !isDone(t) && (!a || areaOf(t) === a)).length;
     const groups = [];
     for (const t of sorted) { const g = t.grp || T('Allgemein'); let e = groups.find((x) => x[0] === g); if (!e) groups.push(e = [g, []]); e[1].push(t); }
@@ -4793,7 +4908,7 @@
     const row = (t) => {
       const kc = (TASK_KIND[t.kind] || TASK_KIND.entscheid)[1], kl = (TASK_KIND[t.kind] || TASK_KIND.entscheid)[0], pics = picsOf(t).length;
       const who = t.assignee_name || (t.assignee_role_name ? T(t.assignee_role_name) : '');
-      const sub = [kl, who ? '→ ' + who : null, ...(t.refs || []).map(refName), pics ? pics + (pics === 1 ? T(' Bild') : T(' Bilder')) : null,
+      const sub = [kl, who ? '→ ' + who : null, ...(t.refs || []).map(refName), pics ? pics + (pics === 1 ? T(' Bild') : T(' Bilder')) : null, pkChecks(t).length ? pkZahl(t).join('/') + T(' geprüft') : null,
         isDone(t) ? (t.processed_at ? T('übernommen') : T('wartet auf Claude')) : null].filter(Boolean).join(' · ');
       const el = h('button', { type: 'button', class: 'tk-row' + (t.id === taskSel ? ' on' : '') + (t.mine ? ' mine' : ''), onclick: () => pick(t.id, true) },
         h('span', { class: 'tk-dot ' + kc }), h('span', { class: 'tk-rtxt' }, h('b', {}, t.title), h('span', { class: 'tk-rsub' }, sub)));
@@ -4849,9 +4964,11 @@
           canWrite('aufgaben') ? h('button', { type: 'button', class: 'tk-nav', title: T('Aufgabe bearbeiten'), 'aria-label': T('Aufgabe bearbeiten'), onclick: () => { if (!holder.firstChild) holder.append(editForm(t)); } }, icon('pen')) : null),
         h('h2', { class: 'tk-title' }, t.title),
         refs.length ? h('div', { class: 'tk-refs' }, refs) : null,
-        t.body ? h('div', { class: 'doc tk-body' }, t.body.split(/\n[ \t]*\n+/).filter((b) => b.trim()).map((b) => renderBlock(b.trim()))) : null,
+        pkBody(t) ? h('div', { class: 'doc tk-body' }, pkBody(t).split(/\n[ \t]*\n+/).filter((b) => b.trim()).map((b) => renderBlock(b.trim()))) : null,
+        pkChecks(t).length ? pkList(t, may, canWrite('aufgaben'), (neu) => { if (neu) loadBell(); const s = main.querySelector('.tk-sum'); if (s) s.replaceWith(sumCard()); }) : null,
+        pkLang(t) > (pkChecks(t).length ? 0 : 1) && canWrite('aufgaben') ? h('div', { class: 'pkl-tipp' }, h('span', {}, T(pkChecks(t).length ? 'Neue Punkte im Text: ' : 'Punkte in diesem Text: ') + pkLang(t)), btn(T('Einzeln abhaken'), async () => { if (await run(() => pkWandeln(t), T('Jeder Punkt lässt sich jetzt einzeln abhaken.'))) await reload(); }, 'primary small')) : null,
         gal(true), gal(false),
-        isDone(t)
+        pkChecks(t).length ? null : isDone(t)
           ? [h('div', { class: 'tk-answer' }, h('div', { class: 'tk-hint' }, T('Dein Entscheid')),
             chosen.length ? h('div', { class: 'tk-chosen' }, chosen.map((x) => h('span', { class: 'tk-chip' }, icon('check'), h('span', {}, x)))) : null,
             t.note ? h('p', {}, h('b', {}, chosen.length ? T('Bemerkung: ') : T('Antwort: ')), t.note) : chosen.length ? null : h('p', { class: 'muted' }, T('Abgehakt.')),
@@ -4864,19 +4981,39 @@
               list.length > 1 ? btn(T('Überspringen'), () => pick(step(1)), 'ghost') : null)],
         holder]);
     }
-    const total = inArea.length, pct = total ? Math.round(done.length * 100 / total) : 0, waiting = done.filter((t) => !t.processed_at).length;
+    const setTab = (k) => { taskTab = k; try { localStorage.setItem('gw-tasktab', k); } catch (e) { /* ohne Speicher */ } tasksView(main); };
+    const seg = () => {
+      const pr = inArea.filter((t) => t.kind === 'pruefen').map(pkZahl).reduce((n, z) => n + z[1] - z[0], 0);
+      return h('div', { class: 'seg' },
+        btn(T('Offen (') + inArea.filter((t) => !isDone(t)).length + ')', () => setTab('offen'), taskTab === 'offen' ? 'on' : ''),
+        btn(T('Checkliste') + ' (' + pr + ')', () => setTab('checkliste'), taskTab === 'checkliste' ? 'on' : ''),
+        btn(T('Erledigt (') + inArea.filter(isDone).length + ')', () => setTab('erledigt'), taskTab === 'erledigt' ? 'on' : ''));
+    };
+    const sumCard = () => {
+      const ck = taskTab === 'checkliste', z = ck ? inArea.filter((t) => pkChecks(t).length || (t.kind === 'pruefen' && !isDone(t))).map(pkZahl) : [];
+      const d = ck ? z.reduce((n, x) => n + x[0], 0) : inArea.filter(isDone).length, n = ck ? z.reduce((m, x) => m + x[1], 0) : inArea.length, offen = n - d;
+      const warten = ck ? 0 : inArea.filter((t) => isDone(t) && !t.processed_at).length;
+      return h('div', { class: 'card flat tk-sum' },
+        h('div', { class: 'tk-sumnum' }, h('b', {}, String(offen)), h('span', {}, ck ? (offen === 1 ? T('Punkt zu prüfen') : T('Punkte zu prüfen')) : offen === 1 ? T('Aufgabe offen') : T('Aufgaben offen'))),
+        h('div', { class: 'tk-prog' }, h('div', { class: 'tk-bar' }, h('i', { style: 'width:' + (n ? Math.round(d * 100 / n) : 0) + '%' })),
+          h('span', { class: 'muted small' }, d + T(' von ') + n + (ck ? T(' geprüft') : T(' erledigt')) + (warten ? ' · ' + warten + (warten === 1 ? T(' wartet auf Claude') : T(' warten auf Claude')) : ''))), seg());
+    };
+    const pkForm = () => {
+      const title = h('input', { maxlength: 160, placeholder: T('z. B. Neuer Build') }), pts = h('textarea', { style: 'min-height:120px', placeholder: T('Ein Punkt pro Zeile') }), asg = taPick(null);
+      const box = h('div', { class: 'card stack task-edit' }, h('h2', {}, T('Neue Checkliste')), field(T('Titel'), title), field(T('Punkte'), pts, T('Ein Punkt pro Zeile. Weitere kannst du jederzeit anhängen.')), asg.el,
+        h('div', { class: 'row' }, btn(T('Speichern'), async () => {
+          const checks = pts.value.split('\n').map((x) => x.replace(/^\s*(?:[-*•]|\d+[.)])\s+/, '').trim()).filter(Boolean);
+          if (!checks.length) return toast(T('Bitte mindestens einen Punkt eintragen.'), true);
+          if (await run(() => api('POST', 'tasks', { title: title.value, kind: 'pruefen', checks, ...asg.body() }), T('Gespeichert.'))) await reload();
+        }, 'primary'), btn(T('Abbrechen'), () => box.remove(), 'ghost')));
+      return box;
+    };
     const newHolder = h('div', {});
     add(clear(main), [
       header(T('Aufgaben'), T('Was auf deinen Entscheid wartet, mit Bildern und der Meldung dazu. Die KI-Agenten sehen deine Antworten beim nächsten Abruf und führen Leistungsheft, Bugs und Ideen nach.'),
-        canWrite('aufgaben') ? btn(T('Neue Aufgabe'), () => { if (!newHolder.firstChild) newHolder.append(editForm(null)); }, 'primary') : null),
+        canWrite('aufgaben') && taskTab === 'checkliste' ? btn(T('Neue Checkliste'), () => { if (!newHolder.firstChild) newHolder.append(pkForm()); }, 'primary') : canWrite('aufgaben') ? btn(T('Neue Aufgabe'), () => { if (!newHolder.firstChild) newHolder.append(editForm(null)); }, 'primary') : null),
       taBar(() => tasksView(main)),  // <gw-teamrollen:tabar>
-      h('div', { class: 'card flat tk-sum' },
-        h('div', { class: 'tk-sumnum' }, h('b', {}, String(open.length)), h('span', {}, open.length === 1 ? T('Aufgabe offen') : T('Aufgaben offen'))),
-        h('div', { class: 'tk-prog' }, h('div', { class: 'tk-bar' }, h('i', { style: 'width:' + pct + '%' })),
-          h('span', { class: 'muted small' }, done.length + T(' von ') + total + T(' erledigt') + (waiting ? ' · ' + waiting + (waiting === 1 ? T(' wartet auf Claude') : T(' warten auf Claude')) : ''))),
-        h('div', { class: 'seg' },
-          btn(T('Offen (') + open.length + ')', () => { taskTab = 'offen'; tasksView(main); }, taskTab === 'offen' ? 'on' : ''),
-          btn(T('Erledigt (') + done.length + ')', () => { taskTab = 'erledigt'; tasksView(main); }, taskTab === 'erledigt' ? 'on' : ''))),
+      sumCard(),
       areas.length > 1 ? (() => {  // höchstens 12 Gruppen (die mit den meisten offenen zuerst), der Rest hinter «Mehr»
         const byOpen = areas.slice().sort((x, y) => openIn(y) - openIn(x)), MAXA = 12;
         const shown = taskAreasAll ? byOpen : byOpen.slice(0, MAXA);
@@ -4888,10 +5025,15 @@
             : (taskAreasAll && areas.length > MAXA ? btn(T('Weniger'), () => { taskAreasAll = false; tasksView(main); }, 'task-area ghost') : null));
       })() : null,
       newHolder,
-      list.length ? h('div', { class: 'tk' },
+      taskTab === 'checkliste' ? h('div', { class: 'pkl-page' }, pkPage(inArea, (t) => { taskSel = t.id; taskTab = isDone(t) ? 'erledigt' : 'offen'; tasksView(main); }, (neu, alles) => {
+        if (alles) return reload();
+        if (neu) loadBell();
+        const s = main.querySelector('.tk-sum'); if (s) s.replaceWith(sumCard());
+      })) : list.length ? h('div', { class: 'tk' },
         h('aside', { class: 'tk-list' }, groups.map(([g, items]) => [h('div', { class: 'tk-grp' }, h('span', {}, g), h('i', {}, String(items.length))), items.map(row)])),
         detail)
         : h('div', { class: 'card' }, h('p', { class: 'muted' }, taskTab === 'offen' ? T('Nichts offen. Alles entschieden.') : T('Noch nichts erledigt.')))]);
+    if (taskTab === 'checkliste') return;
     drawDetail();
     const cur = rowEls.get(taskSel);
     if (cur) cur.scrollIntoView({ block: 'nearest' });

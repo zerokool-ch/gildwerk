@@ -12,6 +12,18 @@ du als Admin unten in der Seitenleiste mit einem Klick auf **Updates**. Wie du a
 > [!HINWEIS]
 > Was sich in **deinem Spiel** geändert hat, steht im Portal unter [Changelog](changelog-uebergaben).
 
+## 1.4.0 – 23. Dezember 2026 {#v1-4-0}
+
+**Checkliste:** Viele Dinge zu prüfen? Jetzt hakst du jeden Punkt einzeln ab.
+
+![Die Checkliste: jeder Punkt lässt sich einzeln abhaken](bild:aufgaben-checkliste)
+
+- **Neu:** Der Reiter [Checkliste](aufgaben#checkliste) in den Aufgaben zeigt alles, was zu prüfen ist, auf einer Seite. Jeder Haken ist sofort gespeichert.
+- **Neu:** Die Liste wächst weiter: Neue Punkte kommen dazu, deine Haken bleiben.
+- **Neu:** Mit **Geht nicht** meldest du bei einem Punkt gleich, was nicht stimmt.
+- **Neu:** Die KIs sehen, was geprüft ist, was nicht geht und was noch offen ist. Abhaken können nur Menschen.
+- **Neu:** Ältere Prüf-Aufgaben mit einer Liste im Text machst du mit **Einzeln abhaken** zur Checkliste.
+
 ## 1.3.0 – 22. Dezember 2026 {#v1-3-0}
 
 **Eine Quelle für alle KIs:** Claude, Codex, Gemini und andere arbeiten jetzt nach demselben Stand aus dem Portal.

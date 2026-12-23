@@ -3636,3 +3636,33 @@ html[data-theme] button.cb-b.good { background: #1f8a4c; border-color: #1f8a4c; 
   .callbar.ring { animation: cb-ring 1.4s ease-in-out infinite; }
   @keyframes cb-ring { 50% { box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 28%, transparent), 0 18px 50px #000a; } }
 }
+/* <gw-checkliste> Punkte einer Aufgabe zum Abhaken */
+.pkl-page { display: flex; flex-direction: column; gap: 14px; }
+.pkl-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.pkl-head h2 { margin: 0; font-size: 18px; text-transform: none; letter-spacing: 0; }
+.pkl-head .grow { flex: 1; min-width: 200px; }
+.pkl-ul { list-style: none; margin: 0; padding: 0; }
+.pkl-row { padding: 11px 4px; border-bottom: 1px solid var(--line); }
+.pkl-ul > :last-child.pkl-row { border-bottom: 0; }
+.pkl-line { display: flex; align-items: flex-start; gap: 10px; }
+.pkl-main { display: flex; align-items: flex-start; gap: 10px; flex: 1; min-width: 0; margin: 0; cursor: pointer; }
+span.pkl-main { cursor: default; }
+html .pkl-main input[type=checkbox] { width: 24px; height: 24px; }
+.pkl-nr { color: var(--low); font-variant-numeric: tabular-nums; line-height: 24px; }
+.pkl-text { line-height: 24px; font-size: 15px; overflow-wrap: anywhere; color: var(--text); }
+.pkl-row.ok .pkl-text { color: var(--mid); text-decoration: line-through; text-decoration-color: var(--low); }
+.pkl-row.nein { box-shadow: inset 3px 0 0 var(--bad); padding-left: 12px; }
+html .pkl-btn { flex: none; white-space: nowrap; }
+html .pkl-x { flex: none; padding: 4px 9px; }
+html[data-theme] button.pkl-img { flex: none; width: 72px; height: 44px; padding: 0 !important; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; cursor: zoom-in; }
+.pkl-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pkl-info { margin: 4px 0 0 34px; display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: 12.5px; color: var(--mid); }
+.pkl-note { color: var(--text); }
+.pkl-form { margin: 8px 0 4px 34px; display: flex; flex-direction: column; gap: 8px; }
+.pkl-form textarea { min-height: 64px; width: 100%; }
+.pkl-alt { margin-top: 10px; } .pkl-alt > summary { cursor: pointer; color: var(--mid); font-size: 13px; }
+.pkl-add { margin-top: 10px; flex-wrap: nowrap; } .pkl-add input { flex: 1; min-width: 0; }
+.pkl-tipp { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 10px; }
+.pkl-tipp span { flex: 1; min-width: 180px; }
+@media (max-width: 640px) { .pkl-line { flex-wrap: wrap; } .pkl-main { flex: 1 1 100%; } .pkl-btn { margin-left: 34px; } .pkl-btn + .pkl-btn { margin-left: 0; } .pkl-info, .pkl-form { margin-left: 34px; } }
+/* </gw-checkliste> */

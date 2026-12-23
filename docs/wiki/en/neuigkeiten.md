@@ -12,6 +12,18 @@ click **Updates** at the bottom of the sidebar (admins only). How to update is d
 > [!NOTE]
 > What has changed in **your game** is listed in the portal under [Changelog](changelog-uebergaben).
 
+## 1.4.0 – 23 December 2026 {#v1-4-0}
+
+**Checklist:** Many things to check? Now you tick off every point separately.
+
+![The checklist: every point can be ticked off separately](bild:aufgaben-checkliste)
+
+- **New:** The [Checklist](aufgaben#checkliste) tab in the tasks shows everything to check on one page. Every tick is saved at once.
+- **New:** The list keeps growing: new points are added, your ticks stay.
+- **New:** With **Does not work** you report right at the point what is wrong.
+- **New:** The AIs see what is checked, what does not work and what is still open. Only people can tick points.
+- **New:** Turn older review tasks with a list in the text into a checklist with **Tick off one by one**.
+
 ## 1.3.0 – 22 December 2026 {#v1-3-0}
 
 **One source for all AIs:** Claude, Codex, Gemini and others now work from the same status in the portal.

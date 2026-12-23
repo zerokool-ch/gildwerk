@@ -372,6 +372,20 @@ def main():
         crash = next((t for t in tasks if t["title"].startswith(L("Ist der Absturz", "Is the crash"))), None)
         if crash:  # eine erledigte Aufgabe: «wartet auf Claude» im Fortschritt und in der Ansicht «Erledigt»
             adm.call("PATCH", "tasks/%d" % crash["id"], {"status": "erledigt", "note": L("Ja, nach dem dritten Speichern stürzt es noch ab.", "Yes, it still crashes after the third save.")})
+    # <gw-checkliste> Checkliste zum neuen Build: eine KI stellt die Punkte, ein Mensch hakt ab
+    if not any(t.get("ref") == "demo-build" for t in tasks):
+        claude_cli(a.data, "POST", "tasks/sync", {"tasks": [{"ref": "demo-build", "grp": L("Builds", "Builds"), "title": L("Build 0.6-beta im Spiel prüfen", "Check build 0.6-beta in the game"), "position": 4,
+            "assignee_user": me["id"], "link": "#/builds", "body": L("Diese Punkte konnte ich nicht selbst beurteilen. Bitte im Spiel ansehen.", "I could not judge these points myself. Please look at them in the game."),
+            "checks": [L("Fähre fährt im Hafen an und hält am richtigen Steg", "The ferry arrives in the harbour and stops at the right jetty"),
+                       L("Nebel am Morgen löst sich bis zum Mittag auf", "The morning fog clears by noon"),
+                       {"text": L("Zoom im Hafen läuft weich, auch ganz nah", "Zoom in the harbour is smooth, even very close"), "image": "hafen-zoom.jpg"},
+                       L("Drittes Speichern in Folge: das Spiel läuft weiter", "Third save in a row: the game keeps running"),
+                       L("Kran lädt Kisten ab, ohne dass sie im Boden versinken", "The crane unloads crates without them sinking into the ground"),
+                       L("Menü «Schiffe»: Sortieren nach Grösse und Tempo", "Menu “Ships”: sort by size and speed")]}]})
+        liste = next((t for t in (adm.call("GET", "tasks") or {}).get("tasks", []) if t.get("ref") == "demo-build"), None)
+        for i, st, note in ((0, "ok", ""), (1, "ok", ""), (3, "nein", L("Beim dritten Mal bleibt das Bild kurz stehen.", "The third time, the picture freezes for a moment."))):
+            if liste:
+                adm.call("PATCH", "tasks/%d/checks/%s" % (liste["id"], liste["checks"][i]["id"]), {"state": st, "note": note})
     # Starter: Platzhalter-Datei im Unterordner starter des Build-Ordners (nur Demo), damit «Starter herunterladen» erscheint.
     sdir = os.path.join(a.data, "builds", "starter")
     os.makedirs(sdir, exist_ok=True)

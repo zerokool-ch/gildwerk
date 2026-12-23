@@ -56,6 +56,7 @@ SHOTS = [
     ("aufgaben", "aufgaben", 1450, TASK % ("/Kamera|camera/i", "")),  # <gw-live:shots> Aufgabe mit Bildern und Bug-Karte
     ("aufgaben-bildbetrachter", "aufgaben", 900, TASK % ("/Kamera|camera/i", "const f=document.querySelector('.tk-pic');if(f)f.click();await new Promise(r=>setTimeout(r,900));")),
     ("aufgaben-mehrfach", "aufgaben", 1750, TASK % ("/Wetter|weather/i", "[...document.querySelectorAll('.tk-opt')].slice(0,2).forEach(b=>b.click());await new Promise(r=>setTimeout(r,300));const o=document.querySelector('.tk-opt');if(o)o.scrollIntoView({block:'center'});await new Promise(r=>setTimeout(r,300));")),
+    ("aufgaben-checkliste", "aufgaben/checkliste", 1000, "(async()=>{await new Promise(r=>setTimeout(r,800));return 1})()"),  # <gw-checkliste>
     ("bugs", "bugs", 900, None),
     ("bug-melden", "bugs/neu", 1000, None),
     ("bug-detail", "bugs/1", 1000, None),

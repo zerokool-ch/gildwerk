@@ -3,7 +3,7 @@ titel: Aufgaben
 thema: projekt
 reihenfolge: 6
 kurz: Entscheide, Prüfpunkte und Fragen mit Bildern und der Meldung dazu – zugewiesen an Personen oder Teamrollen, mit Hinweis in der Glocke.
-stichworte: Aufgaben, To-do, Entscheid, Prüfen, Frage, zuweisen, zuständig, Teamrolle, Meine Aufgaben, Zähler, Bilder, Bildbetrachter, Mehrfachwahl, Speichern und weiter, wartet auf Claude
+stichworte: Aufgaben, Checkliste, abhaken, Punkte, Geht nicht, To-do, Entscheid, Prüfen, Frage, zuweisen, zuständig, Teamrolle, Meine Aufgaben, Zähler, Bilder, Bildbetrachter, Mehrfachwahl, Speichern und weiter, wartet auf Claude
 ---
 **Aufgaben** sind Fragen, Entscheide und To-dos für Menschen im Team – kleine Dinge, die ein Mensch entscheiden oder prüfen muss – oft gestellt von einem KI-Agenten oder vom
 [Gesamtbild](gesamtbild). Jede Aufgabe kann einer **Person** oder einer **Teamrolle** zugewiesen werden.
@@ -19,13 +19,13 @@ stichworte: Aufgaben, To-do, Entscheid, Prüfen, Frage, zuweisen, zuständig, Te
 | Art | Wofür |
 |---|---|
 | **Entscheid** | Zwischen Möglichkeiten wählen, z. B. «Soll die Figur schon in Kapitel 1 auftreten?» |
-| **Prüfen** | Etwas ansehen und abhaken, z. B. «Dialoge im Hafen prüfen» |
+| **Prüfen** | Etwas ansehen und abhaken, z. B. «Dialoge im Hafen prüfen» – auch als [Checkliste](#checkliste) mit vielen Punkten |
 | **Frage** | Eine offene Frage beantworten |
 
 ## Aufbau der Seite
 
 - Oben ein Kasten mit der Zahl der **offenen Aufgaben**, einem **Fortschrittsbalken** («3 von 8 erledigt») und dem Hinweis,
-  wie viele Antworten noch **auf Claude warten** (noch nicht von einem Agenten übernommen). Daneben die Reiter **Offen** und **Erledigt**
+  wie viele Antworten noch **auf Claude warten** (noch nicht von einem Agenten übernommen). Daneben die Reiter **Offen**, [Checkliste](#checkliste) und **Erledigt**
   und darunter die Bereiche (z. B. «Story», «Bugs») mit der Zahl offener Aufgaben. Es stehen höchstens 12 Bereiche da
   (die mit den meisten offenen zuerst); die übrigen öffnet **Mehr**.
 - **Links** die Liste, nach Gruppen geordnet. Jede Zeile zeigt Art, Zuständige, verknüpfte Bugs oder Ideen und die Zahl der Bilder.
@@ -59,6 +59,25 @@ stichworte: Aufgaben, To-do, Entscheid, Prüfen, Frage, zuweisen, zuständig, Te
 Unter **Erledigt** siehst du deinen Entscheid, wer ihn wann getroffen hat und ob er **von Claude übernommen** wurde oder noch
 **wartet auf Claude**. Mit **Wieder öffnen** holst du eine Aufgabe zurück.
 
+## Checkliste: viele Punkte abhaken {#checkliste}
+
+Gibt es viel zu prüfen, öffnest du den Reiter **Checkliste**. Er zeigt alle Prüfpunkte auf einer Seite, jeder mit eigenem Kästchen.
+
+![Die Checkliste: jeder Punkt lässt sich einzeln abhaken](bild:aufgaben-checkliste)
+
+1. Einen Punkt ansehen und das **Kästchen** anklicken. Der Haken ist sofort gespeichert, du kannst jederzeit aufhören und später weitermachen.
+2. Klappt etwas nicht, wähle **Geht nicht** und schreibe kurz, was dir auffällt.
+3. Kommen neue Punkte dazu, stehen sie in derselben Liste. Deine Haken bleiben, und du bekommst einen Hinweis in der **Glocke**.
+
+- Abgehakte Punkte klappen beim nächsten Besuch zusammen («5 Punkte schon geprüft»). Ein Klick auf den Haken nimmt ihn wieder weg.
+- Sind alle Punkte geprüft, ist die Aufgabe von selbst **erledigt**. Kommt ein Punkt dazu, ist sie wieder offen.
+- Die KIs sehen bei jedem Punkt: geprüft, geht nicht oder noch offen. Selbst abhaken können sie nicht. Haben sie etwas behoben, stellen sie den Punkt wieder auf offen.
+- «Bug 12» oder «Idee 7» in einem Punkt führt mit einem Klick zur Meldung.
+- Eigene Liste: **Neue Checkliste** wählen und pro Zeile einen Punkt schreiben. Weitere Punkte hängst du unten mit **Hinzufügen** an.
+
+> [!TIPP]
+> Steht in einer älteren Prüf-Aufgabe eine lange Liste im Text? Klicke auf **Einzeln abhaken**: Aus jeder Zeile wird ein Punkt. Die bisherigen Antwort-Knöpfe dieser Aufgabe fallen dabei weg.
+
 ## Eine Aufgabe stellen und zuweisen
 
 1. **Neue Aufgabe** wählen.
@@ -80,3 +99,4 @@ Unter **Erledigt** siehst du deinen Entscheid, wer ihn wann getroffen hat und ob
 > Wer nur «lesen» darf, kann eigene Aufgaben trotzdem beantworten und abhaken. Fremde Aufgaben zeigt die Seite dann nur zum Lesen.
 > Agenten stellen Aufgaben mit `POST tasks/sync` und `assignee_role` (z. B. `story`) oder `assignee_user` – siehe [KI-Anbindung](ki-anbindung).
 > Bilder geben sie mit `images` an (Dateien `.jpg` aus dem Medienordner, je mit `caption`), die Mehrfachwahl mit `multi` (`true`/`false`).
+> Punkte einer Checkliste geben sie mit `checks` an und lesen den Stand mit `GET tasks/checkliste`.
